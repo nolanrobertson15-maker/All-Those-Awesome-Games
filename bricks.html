@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Neon Brick Breaker</title>
+  <style>
+    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
+    canvas { background: #111827; border: 3px solid #a855f7; border-radius: 10px; display: block; margin: 15px auto; }
+    a { color: #38bdf8; text-decoration: none; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <h2 style="color:#a855f7;margin:0">Neon Brick Breaker</h2>
+  <p id="sc" style="margin:5px">Move Mouse to control paddle!</p>
+  <canvas id="g" width="600" height="420"></canvas>
+  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+  <script>
+    const c = document.getElementById("g"), ctx = c.getContext("2d");
+    let pad = 250, bx = 300, by = 300, dx = 4, dy = -4, bricks = [], score = 0, over = false;
+    const cols = ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#38bdf8"];
+
+    for (let r = 0; r < 5; r++) for (let col = 0; col < 8; col++)
+      bricks.push({ x: 25 + col * 70, y: 35 + r * 28, w: 62, h: 18, c: cols[r], ok: true });
+
+    c.onmousemove = e => { let rect = c.getBoundingClientRect(); pad = e.clientX - rect.left - 50; };
+    c.onclick = () => { if (over) location.reload(); };
+
+    function loop() {
+      ctx.clearRect(0, 0, 600, 420);
+      bx += dx; by += dy;
+      if (bx < 8 || bx > 592) dx *= -1;
+      if (by < 8) dy *= -1;
+      if (by > 385 && by < 400 && bx > pad && bx < pad + 100) dy = -Math.abs(dy);
+      if (by > 420) { over = true; document.getElementById("sc").innerText = "GAME OVER! Score: " + score + " (Click to retry)"; }
+
+      bricks.forEach(b => {
+        if (!b.ok) return;
+        ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.w, b.h);
+        if (bx > b.x && bx < b.x + b.w && by > b.y && by < b.y + b.h) { b.ok = false; dy *= -1; score += 10; document.getElementById("sc").innerText = "Score: " + score; }
+      });
+
+      if (bricks.every(b => !b.ok)) { over = true; document.getElementById("sc").innerText = "YOU WIN! Score: " + score + " (Click to replay)"; }
+      ctx.fillStyle = "#a855f7"; ctx.fillRect(pad, 392, 100, 12);
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+      if (!over) requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
