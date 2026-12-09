@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D Maze Runner</title>
+  <style>
+    body { background: #070b14; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 8px; touch-action: manipulation; }
+    canvas { background: #000; border: 3px solid #10b981; border-radius: 10px; display: block; margin: 6px auto; max-width: 95vw; height: auto; }
+    .controls { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 54px); gap: 6px; justify-content: center; margin: 8px auto; user-select: none; }
+    .btn { background: #1e293b; border: 2px solid #10b981; color: #fff; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer; }
+    .btn:active { background: #10b981; color: #000; }
+    .act { background: #1e293b; border: 2px solid #38bdf8; color: #fff; font-weight: bold; padding: 8px 18px; border-radius: 8px; margin: 4px; cursor: pointer; }
+    a { color: #38bdf8; text-decoration: none; font-size: 15px; display: inline-block; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h2 style="color:#10b981;margin:0 0 2px;font-size:20px">3D Maze Runner</h2>
+  <p id="hud" style="margin:2px 0 6px;font-weight:bold;font-size:14px">Level 1 | Time: 45s</p>
+  <canvas id="c" width="480" height="300"></canvas>
+
+  <div class="controls">
+    <div></div>
+    <button class="btn" ontouchstart="keys.w=true" ontouchend="keys.w=false" onmousedown="keys.w=true" onmouseup="keys.w=false">▲ FWD</button>
+    <div></div>
+    <button class="btn" ontouchstart="keys.a=true" ontouchend="keys.a=false" onmousedown="keys.a=true" onmouseup="keys.a=false">↺ LEFT</button>
+    <button class="btn" ontouchstart="keys.s=true" ontouchend="keys.s=false" onmousedown="keys.s=true" onmouseup="keys.s=false">▼ BACK</button>
+    <button class="btn" ontouchstart="keys.d=true" ontouchend="keys.d=false" onmousedown="keys.d=true" onmouseup="keys.d=false">RIGHT ↻</button>
+  </div>
+  <button class="act" style="border-color:#10b981" onclick="startLevel(lvl)">🔄 New 3D Maze</button>
+  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+
+  <script>
+    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+    const W = 480, H = 300;
+    let lvl = 1, sz = 11, grid = [], px = 1.5, py = 1.5, dir = 0, timeLeft = 45, over = false, timer, keys = {}, monsters = [];
+
+    function startLevel(n) {
+      lvl = n; over = false; clearInterval(timer);
+      sz = Math.min(21, 9 + lvl * 2);
+      grid = Array.from({ length: sz }, () => Array(sz).fill(1));
+      carve(1, 1);
+      px = 1.5; py = 1.5;
+      dir = grid[1][2] === 0 ? 0 : Math.PI / 2;
+      grid[sz - 2][sz - 2] = 2;
+
+      monsters = [];
+      let count = Math.min(5, lvl);
+      while (monsters.length < count) {
+        let mx = Math.floor(Math.random() * sz), my = Math.floor(Math.random() * sz);
+        if (grid[my][mx] === 0 && Math.hypot(mx - 1, my - 1) > 4) monsters.push({ x: mx + 0.5, y: my + 0.5 });
+      }
+
+      timeLeft = 35 + lvl * 12;
+      updateHud();
+      timer = setInterval(() => {
+        if (over) return;
+        if (--timeLeft <= 0) lose("TIME UP! The 3D maze closed in!");
+        else updateHud();
+      }, 1000);
+    }
+
+    function carve(x, y) {
+      grid[y][x] = 0;
+      let dirs = [[0,-2],[0,2],[-2,0],[2,0]].sort(() => Math.random() - 0.5);
+      for (let [dx, dy] of dirs) {
+        let nx = x + dx, ny = y + dy;
+        if (nx > 0 && nx < sz - 1 && ny > 0 && ny < sz - 1 && grid[ny][nx] === 1) {
+          grid[y + dy / 2][x + dx / 2] = 0;
+          carve(nx, ny);
+        }
+      }
+    }
+
+    function lose(msg) { over = true; clearInterval(timer); document.getElementById("hud").innerText = msg; }
+    function updateHud() { document.getElementById("hud").innerText = "Level " + lvl + " | Monsters: " + monsters.length + " | Time: " + timeLeft + "s"; }
+
+    window.onkeydown = e => keys[e.key.toLowerCase()] = true;
+    window.onkeyup = e => keys[e.key.toLowerCase()] = false;
+
+    function canWalk(x, y) {
+      let r = 0.22;
+      return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].every(([cx, cy]) => grid[Math.floor(cy)] && grid[Math.floor(cy)][Math.floor(cx)] !== 1);
+    }
+
+    function update() {
+      if (over) return;
+      if (keys.a || keys.arrowleft) dir -= 0.055;
+      if (keys.d || keys.arrowright) dir += 0.055;
+      let sp = 0.065, dx = Math.cos(dir) * sp, dy = Math.sin(dir) * sp;
+      if (keys.w || keys.arrowup) { if (canWalk(px + dx, py)) px += dx; if (canWalk(px, py + dy)) py += dy; }
+      if (keys.s || keys.arrowdown) { if (canWalk(px - dx, py)) px -= dx; if (canWalk(px, py - dy)) py -= dy; }
+
+      if (grid[Math.floor(py)][Math.floor(px)] === 2) {
+        over = true; clearInterval(timer);
+        document.getElementById("hud").innerText = "ESCAPED! Loading Level " + (lvl + 1) + "...";
+        setTimeout(() => startLevel(lvl + 1), 1000);
+        return;
+      }
+
+      let mSp = 0.022 + lvl * 0.003;
+      for (let m of monsters) {
+        let ang = Math.atan2(py - m.y, px - m.x);
+        let mx = Math.cos(ang) * mSp, my = Math.sin(ang) * mSp;
+        if (canWalk(m.x + mx, m.y)) m.x += mx;
+        if (canWalk(m.x, m.y + my)) m.y += my;
+        if (Math.hypot(px - m.x, py - m.y) < 0.35) { lose("CAUGHT! A 3D Monster got you!"); return; }
+      }
+    }
+
+    function render3D() {
+      // Ceiling & Floor
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H / 2);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, H / 2, W, H / 2);
+
+      const fov = Math.PI / 3, rays = 120, sliceW = W / rays;
+      let zBuf = [];
+
+      for (let i = 0; i < rays; i++) {
+        let rayAng = (dir - fov / 2) + (i / rays) * fov;
+        let rx = Math.cos(rayAng), ry = Math.sin(rayAng);
+        let dist = 0, hit = 0, side = 0;
+
+        while (hit === 0 && dist < 20) {
+          dist += 0.04;
+          let tx = Math.floor(px + rx * dist), ty = Math.floor(py + ry * dist);
+          if (!grid[ty] || grid[ty][tx] === undefined) { hit = 1; break; }
+          if (grid[ty][tx] > 0) {
+            hit = grid[ty][tx];
+            let wx = (px + rx * dist) - tx, wy = (py + ry * dist) - ty;
+            side = (Math.min(wx, 1 - wx) < Math.min(wy, 1 - wy)) ? 1 : 0;
+          }
+        }
+
+        let perpDist = dist * Math.cos(rayAng - dir);
+        zBuf[i] = perpDist;
+        let wallH = Math.min(H * 1.5, H / Math.max(0.1, perpDist));
+        let shade = Math.max(0.18, 1 - perpDist / 12) * (side ? 0.78 : 1);
+
+        if (hit === 2) ctx.fillStyle = `rgb(${Math.floor(250*shade)},${Math.floor(204*shade)},21)`;
+        else ctx.fillStyle = `rgb(${Math.floor(16*shade)},${Math.floor(185*shade)},${Math.floor(129*shade)})`;
+
+        ctx.fillRect(i * sliceW, (H - wallH) / 2, sliceW + 1, wallH);
+      }
+
+      // Render 3D Monsters in Corridors
+      monsters.sort((a, b) => Math.hypot(b.x - px, b.y - py) - Math.hypot(a.x - px, a.y - py));
+      for (let m of monsters) {
+        let dx = m.x - px, dy = m.y - py, dist = Math.hypot(dx, dy);
+        let ang = Math.atan2(dy, dx) - dir;
+        while (ang < -Math.PI) ang += Math.PI * 2;
+        while (ang > Math.PI) ang -= Math.PI * 2;
+
+        if (Math.abs(ang) < fov * 0.7 && dist > 0.2) {
+          let sx = (0.5 + ang / fov) * W;
+          let sprH = Math.min(H, (H / dist) * 0.8), sprW = sprH * 0.6;
+          let rayIdx = Math.floor(sx / sliceW);
+          if (zBuf[rayIdx] === undefined || dist < zBuf[rayIdx]) {
+            ctx.fillStyle = "#ef4444";
+            ctx.fillRect(sx - sprW / 2, (H - sprH) / 2 + sprH * 0.1, sprW, sprH * 0.85);
+            ctx.fillStyle = "#fef08a";
+            ctx.fillRect(sx - sprW * 0.25, (H - sprH) / 2 + sprH * 0.28, sprW * 0.18, sprH * 0.12);
+            ctx.fillRect(sx + sprW * 0.08, (H - sprH) / 2 + sprH * 0.28, sprW * 0.18, sprH * 0.12);
+          }
+        }
+      }
+
+      // Mini-map in top-left corner so you don't get completely lost
+      let ms = 4;
+      for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
+        ctx.fillStyle = grid[y][x] === 1 ? "#334155" : grid[y][x] === 2 ? "#facc15" : "#090d16";
+        ctx.fillRect(8 + x * ms, 8 + y * ms, ms, ms);
+      }
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(8 + px * ms - 1.5, 8 + py * ms - 1.5, 3, 3);
+    }
+
+    function loop() { update(); render3D(); requestAnimationFrame(loop); }
+    startLevel(1); loop();
+  </script>
+</body>
+</html>
