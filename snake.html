@@ -24,16 +24,16 @@
 <body>
   <h2 style="color:#22c55e;margin:0 0 5px">Neon Snake</h2>
   <div id="menu">
-    <button class="m-btn" onclick="go('easy')"><b style="color:#4ade80">🟢 Easy</b><br><small>Slow speed + wrap-around walls!</small></button>
-    <button class="m-btn" onclick="go('normal')"><b style="color:#38bdf8">🔵 Normal</b><br><small>Starts slow, gets faster every apple!</small></button>
-    <button class="m-btn" onclick="go('medium')"><b style="color:#facc15">🟡 Medium</b><br><small>Balanced speed — mix of Easy & Hard.</small></button>
-    <button class="m-btn" onclick="go('hard')"><b style="color:#f43f5e">🔴 Hard</b><br><small>Super fast from the very start!</small></button>
+    <button class="m-btn" onclick="startSnake('easy')"><b style="color:#4ade80">🟢 Easy</b><br><small>Slow speed + wrap-around walls!</small></button>
+    <button class="m-btn" onclick="startSnake('normal')"><b style="color:#38bdf8">🔵 Normal</b><br><small>Starts slow, gets faster every apple!</small></button>
+    <button class="m-btn" onclick="startSnake('medium')"><b style="color:#facc15">🟡 Medium</b><br><small>Balanced speed — mix of Easy & Hard.</small></button>
+    <button class="m-btn" onclick="startSnake('hard')"><b style="color:#f43f5e">🔴 Hard</b><br><small>Super fast from the very start!</small></button>
     <div class="lb">
       <b style="color:#facc15">🏆 Top 10 Leaderboard</b><br><br>
-      <button class="tab on" onclick="lb('easy',this)">Easy</button>
-      <button class="tab" onclick="lb('normal',this)">Normal</button>
-      <button class="tab" onclick="lb('medium',this)">Medium</button>
-      <button class="tab" onclick="lb('hard',this)">Hard</button>
+      <button class="tab on" onclick="showLb('easy',this)">Easy</button>
+      <button class="tab" onclick="showLb('normal',this)">Normal</button>
+      <button class="tab" onclick="showLb('medium',this)">Medium</button>
+      <button class="tab" onclick="showLb('hard',this)">Hard</button>
       <table><thead><tr><th>#</th><th>Name</th><th>Score</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </div>
@@ -43,54 +43,61 @@
     <div id="nameBox">
       <b style="color:#facc15">🎉 TOP 10 SCORE!</b><br><br>
       <input id="init" maxlength="3" placeholder="AAA">
-      <button class="act" style="background:#22c55e;color:#000;border:none" onclick="save()">Save</button>
+      <button class="act" style="background:#22c55e;color:#000;border:none" onclick="saveScore()">Save</button>
     </div>
-    <canvas id="c" width="440" height="440"></canvas>
+    <canvas id="board" width="440" height="440"></canvas>
     <div class="dpad">
       <div></div><button class="btn" onclick="turn(0,-20)">▲</button><div></div>
       <button class="btn" onclick="turn(-20,0)">◀</button><div></div><button class="btn" onclick="turn(20,0)">▶</button>
       <div></div><button class="btn" onclick="turn(0,20)">▼</button><div></div>
     </div>
-    <button class="act" style="border-color:#22c55e" onclick="go(mode)">🔄 Retry</button>
+    <button class="act" style="border-color:#22c55e" onclick="startSnake(mode)">🔄 Retry</button>
     <button class="act" onclick="toMenu()">📋 Menu</button>
   </div>
   <a href="index.html" style="color:#38bdf8;display:block;margin-top:8px;text-decoration:none">⬅ Back to Games</a>
 
   <script>
-    const ctx = c.getContext("2d");
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
     let s, dx, dy, f, score, over, spd, mode = "easy", t;
-    const get = m => JSON.parse(localStorage.getItem("snk_" + m) || "[]");
+    const getScores = m => JSON.parse(localStorage.getItem("snk_" + m) || "[]");
 
-    function lb(m, b) {
+    function showLb(m, b) {
       if (b) { document.querySelectorAll(".tab").forEach(x => x.classList.remove("on")); b.classList.add("on"); }
-      let l = get(m); rows.innerHTML = "";
+      let l = getScores(m), rows = document.getElementById("rows");
+      rows.innerHTML = "";
       for (let i = 0; i < 10; i++) {
         let r = l[i] || { n: "---", v: 0 };
-        rows.innerHTML += `<tr><td>${i+1}</td><td>${r.n}</td><td>${r.v}</td></tr>`;
+        rows.innerHTML += "<tr><td>" + (i+1) + "</td><td>" + r.n + "</td><td>" + r.v + "</td></tr>";
       }
     }
 
-    function save() {
-      let n = init.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "YOU";
-      let l = get(mode); l.push({ n: n, v: score }); l.sort((a, b) => b.v - a.v);
+    function saveScore() {
+      let n = document.getElementById("init").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "YOU";
+      let l = getScores(mode); l.push({ n: n, v: score }); l.sort((a, b) => b.v - a.v);
       localStorage.setItem("snk_" + mode, JSON.stringify(l.slice(0, 10)));
-      nameBox.style.display = "none"; lb(mode);
+      document.getElementById("nameBox").style.display = "none"; showLb(mode);
     }
 
-    function go(m) {
+    function startSnake(m) {
       mode = m; clearTimeout(t); s = [{x:200,y:200}]; dx = 20; dy = 0; f = {x:100,y:100}; score = 0; over = false;
       spd = m === "easy" ? 185 : m === "normal" ? 180 : m === "medium" ? 115 : 70;
-      nameBox.style.display = "none"; sc.innerText = "Score: 0 (" + m.toUpperCase() + ")";
-      menu.style.display = "none"; game.style.display = "block"; tick();
+      document.getElementById("nameBox").style.display = "none";
+      document.getElementById("sc").innerText = "Score: 0 (" + m.toUpperCase() + ")";
+      document.getElementById("menu").style.display = "none";
+      document.getElementById("game").style.display = "block";
+      tick();
     }
 
     function toMenu() {
-      clearTimeout(t); over = true; game.style.display = "none"; menu.style.display = "block";
-      lb(mode, document.querySelectorAll(".tab")[["easy","normal","medium","hard"].indexOf(mode)]);
+      clearTimeout(t); over = true;
+      document.getElementById("game").style.display = "none";
+      document.getElementById("menu").style.display = "block";
+      showLb(mode, document.querySelectorAll(".tab")[["easy","normal","medium","hard"].indexOf(mode)]);
     }
 
     function turn(nx, ny) { if (nx && !dx) { dx = nx; dy = 0; } if (ny && !dy) { dx = 0; dy = ny; } }
-    onkeydown = e => {
+    window.onkeydown = e => {
       let k = e.key.toLowerCase();
       if (k==="arrowup"||k==="w") turn(0,-20); if (k==="arrowdown"||k==="s") turn(0,20);
       if (k==="arrowleft"||k==="a") turn(-20,0); if (k==="arrowright"||k==="d") turn(20,0);
@@ -105,7 +112,7 @@
 
       s.unshift(h);
       if (h.x === f.x && h.y === f.y) {
-        score += 10; sc.innerText = "Score: " + score + " (" + mode.toUpperCase() + ")";
+        score += 10; document.getElementById("sc").innerText = "Score: " + score + " (" + mode.toUpperCase() + ")";
         f = { x: Math.floor(Math.random()*22)*20, y: Math.floor(Math.random()*22)*20 };
         if (mode === "normal" && spd > 65) spd -= 5;
       } else s.pop();
@@ -117,11 +124,14 @@
     }
 
     function end() {
-      over = true; sc.innerText = "GAME OVER! Score: " + score;
-      let l = get(mode);
-      if (score > 0 && (l.length < 10 || score > l[l.length - 1].v)) { nameBox.style.display = "block"; init.value = ""; }
+      over = true; document.getElementById("sc").innerText = "GAME OVER! Score: " + score;
+      let l = getScores(mode);
+      if (score > 0 && (l.length < 10 || score > l[l.length - 1].v)) {
+        document.getElementById("nameBox").style.display = "block";
+        document.getElementById("init").value = "";
+      }
     }
-    lb("easy");
+    showLb("easy");
   </script>
 </body>
 </html>
