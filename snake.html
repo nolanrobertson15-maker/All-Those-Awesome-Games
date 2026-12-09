@@ -4,158 +4,124 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Neon Snake</title>
   <style>
-    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 12px; touch-action: manipulation; }
-    h2 { color: #22c55e; margin: 0 0 6px; }
-    #menu { background: #111827; border: 2px solid #22c55e; border-radius: 14px; width: 92%; max-width: 420px; margin: 14px auto; padding: 16px; text-align: left; }
-    .mode-btn { display: block; width: 100%; background: #1e293b; border: 2px solid #334155; color: #fff; padding: 10px 14px; margin: 8px 0; border-radius: 10px; cursor: pointer; text-align: left; }
-    .mode-btn:hover { border-color: #22c55e; background: #14532d; }
-    .mode-title { font-size: 16px; font-weight: bold; color: #4ade80; display: block; }
-    .mode-desc { font-size: 12px; color: #cbd5e1; margin-top: 2px; display: block; }
-    .lb-box { margin-top: 16px; padding-top: 12px; border-top: 2px solid #1e293b; text-align: center; }
-    .lb-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 8px; }
-    .lb-tab { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
-    .lb-tab.active { background: #22c55e; color: #090d16; border-color: #22c55e; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 4px 8px; border-bottom: 1px solid #1e293b; }
-    th { color: #38bdf8; font-size: 12px; }
-    .rank-1 { color: #facc15; font-weight: bold; }
-    #nameBox { display: none; background: #1e293b; border: 2px solid #facc15; border-radius: 12px; padding: 12px; max-width: 300px; margin: 8px auto; }
-    #initials { width: 85px; font-size: 20px; font-weight: bold; text-align: center; text-transform: uppercase; letter-spacing: 3px; padding: 5px; border-radius: 8px; border: 2px solid #38bdf8; background: #090d16; color: #fff; }
-    #saveBtn { background: #22c55e; color: #090d16; border: none; font-weight: bold; padding: 8px 14px; border-radius: 8px; font-size: 15px; cursor: pointer; margin-left: 6px; }
-    #gameArea { display: none; }
-    canvas { background: #111827; border: 3px solid #22c55e; border-radius: 10px; display: block; margin: 8px auto; max-width: 92vw; height: auto; }
-    .dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 6px; justify-content: center; margin: 10px auto; user-select: none; }
-    .btn { background: #1e293b; border: 2px solid #22c55e; color: #fff; font-size: 20px; border-radius: 12px; cursor: pointer; }
-    .btn:active { background: #22c55e; color: #000; }
-    .action-row { display: flex; justify-content: center; gap: 14px; margin: 12px auto 6px; }
-    .act-btn { background: #1e293b; border: 2px solid #38bdf8; color: #fff; font-weight: bold; padding: 10px 22px; border-radius: 10px; font-size: 15px; cursor: pointer; }
-    a { color: #38bdf8; text-decoration: none; font-size: 16px; display: inline-block; margin-top: 8px; }
+    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 10px; touch-action: manipulation; }
+    #menu { background: #111827; border: 2px solid #22c55e; border-radius: 12px; width: 92%; max-width: 400px; margin: 10px auto; padding: 14px; text-align: left; }
+    .m-btn { display: block; width: 100%; background: #1e293b; border: 2px solid #334155; color: #fff; padding: 8px 12px; margin: 6px 0; border-radius: 8px; cursor: pointer; text-align: left; }
+    .m-btn:hover { border-color: #22c55e; }
+    .lb { margin-top: 12px; padding-top: 10px; border-top: 2px solid #1e293b; text-align: center; }
+    .tab { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .tab.on { background: #22c55e; color: #000; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+    td, th { padding: 3px; border-bottom: 1px solid #1e293b; }
+    #nameBox { display: none; background: #1e293b; border: 2px solid #facc15; border-radius: 10px; padding: 10px; max-width: 280px; margin: 8px auto; }
+    #init { width: 75px; font-size: 18px; font-weight: bold; text-align: center; text-transform: uppercase; background: #090d16; color: #fff; border: 2px solid #38bdf8; border-radius: 6px; padding: 4px; }
+    canvas { background: #111827; border: 3px solid #22c55e; border-radius: 10px; display: block; margin: 8px auto; max-width: 90vw; height: auto; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 5px; justify-content: center; margin: 8px auto; user-select: none; }
+    .btn { background: #1e293b; border: 2px solid #22c55e; color: #fff; font-size: 18px; border-radius: 10px; cursor: pointer; }
+    .act { background: #1e293b; border: 2px solid #38bdf8; color: #fff; font-weight: bold; padding: 8px 18px; border-radius: 8px; margin: 4px; cursor: pointer; }
   </style>
 </head>
 <body>
-  <h2>Neon Snake</h2>
-
+  <h2 style="color:#22c55e;margin:0 0 5px">Neon Snake</h2>
   <div id="menu">
-    <p style="text-align:center;color:#94a3b8;margin-top:0">Choose Your Speed Mode:</p>
-    <button class="mode-btn" onclick="startGame('easy')"><span class="mode-title">🟢 Easy</span><span class="mode-desc">Slow speed + wrap-around walls! Pop out the other side.</span></button>
-    <button class="mode-btn" onclick="startGame('normal')"><span class="mode-title">🔵 Normal</span><span class="mode-desc">Starts nice and slow, then gets faster every apple!</span></button>
-    <button class="mode-btn" onclick="startGame('medium')"><span class="mode-title">🟡 Medium</span><span class="mode-desc">Balanced mix of speed — faster than Easy, smoother than Hard.</span></button>
-    <button class="mode-btn" onclick="startGame('hard')"><span class="mode-title">🔴 Hard</span><span class="mode-desc">Super fast from the very start — quick reflexes required!</span></button>
-
-    <div class="lb-box">
-      <h3 style="margin:0 0 8px;color:#facc15;font-size:16px">🏆 Top 10 Leaderboard</h3>
-      <div class="lb-tabs">
-        <button class="lb-tab active" onclick="showBoard('easy', this)">Easy</button>
-        <button class="lb-tab" onclick="showBoard('normal', this)">Normal</button>
-        <button class="lb-tab" onclick="showBoard('medium', this)">Medium</button>
-        <button class="lb-tab" onclick="showBoard('hard', this)">Hard</button>
-      </div>
-      <table><thead><tr><th>Rank</th><th>Initials</th><th>Score</th></tr></thead><tbody id="lbBody"></tbody></table>
+    <button class="m-btn" onclick="go('easy')"><b style="color:#4ade80">🟢 Easy</b><br><small>Slow speed + wrap-around walls!</small></button>
+    <button class="m-btn" onclick="go('normal')"><b style="color:#38bdf8">🔵 Normal</b><br><small>Starts slow, gets faster every apple!</small></button>
+    <button class="m-btn" onclick="go('medium')"><b style="color:#facc15">🟡 Medium</b><br><small>Balanced speed — mix of Easy & Hard.</small></button>
+    <button class="m-btn" onclick="go('hard')"><b style="color:#f43f5e">🔴 Hard</b><br><small>Super fast from the very start!</small></button>
+    <div class="lb">
+      <b style="color:#facc15">🏆 Top 10 Leaderboard</b><br><br>
+      <button class="tab on" onclick="lb('easy',this)">Easy</button>
+      <button class="tab" onclick="lb('normal',this)">Normal</button>
+      <button class="tab" onclick="lb('medium',this)">Medium</button>
+      <button class="tab" onclick="lb('hard',this)">Hard</button>
+      <table><thead><tr><th>#</th><th>Name</th><th>Score</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </div>
 
-  <div id="gameArea">
-    <p id="sc" style="margin:5px;font-weight:bold">Score: 0</p>
+  <div id="game" style="display:none">
+    <p id="sc" style="margin:4px;font-weight:bold">Score: 0</p>
     <div id="nameBox">
-      <p style="margin:0 0 6px;color:#facc15;font-weight:bold">🎉 NEW TOP 10 SCORE!</p>
-      <input type="text" id="initials" maxlength="3" placeholder="AAA">
-      <button id="saveBtn" onclick="submitScore()">Save</button>
+      <b style="color:#facc15">🎉 TOP 10 SCORE!</b><br><br>
+      <input id="init" maxlength="3" placeholder="AAA">
+      <button class="act" style="background:#22c55e;color:#000;border:none" onclick="save()">Save</button>
     </div>
-    <canvas id="g" width="440" height="440"></canvas>
+    <canvas id="c" width="440" height="440"></canvas>
     <div class="dpad">
       <div></div><button class="btn" onclick="turn(0,-20)">▲</button><div></div>
       <button class="btn" onclick="turn(-20,0)">◀</button><div></div><button class="btn" onclick="turn(20,0)">▶</button>
       <div></div><button class="btn" onclick="turn(0,20)">▼</button><div></div>
     </div>
-    <div class="action-row">
-      <button class="act-btn" style="border-color:#22c55e" onclick="startGame(mode)">🔄 Retry</button>
-      <button class="act-btn" onclick="openMenu()">📋 Menu</button>
-    </div>
+    <button class="act" style="border-color:#22c55e" onclick="go(mode)">🔄 Retry</button>
+    <button class="act" onclick="toMenu()">📋 Menu</button>
   </div>
-
-  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+  <a href="index.html" style="color:#38bdf8;display:block;margin-top:8px;text-decoration:none">⬅ Back to Games</a>
 
   <script>
-    const c = document.getElementById("g"), ctx = c.getContext("2d");
-    let snake = [{x:200,y:200}], dx = 20, dy = 0, food = {x:100,y:100}, score = 0, over = false, speed = 180, mode = "normal", timer = null;
+    const ctx = c.getContext("2d");
+    let s, dx, dy, f, score, over, spd, mode = "easy", t;
+    const get = m => JSON.parse(localStorage.getItem("snk_" + m) || "[]");
 
-    function getScores(m) { return JSON.parse(localStorage.getItem("snake_lb_" + m) || "[]"); }
-    function showBoard(m, btn) {
-      if (btn) { document.querySelectorAll(".lb-tab").forEach(t => t.classList.remove("active")); btn.classList.add("active"); }
-      let list = getScores(m), body = document.getElementById("lbBody");
-      body.innerHTML = "";
+    function lb(m, b) {
+      if (b) { document.querySelectorAll(".tab").forEach(x => x.classList.remove("on")); b.classList.add("on"); }
+      let l = get(m); rows.innerHTML = "";
       for (let i = 0; i < 10; i++) {
-        let e = list[i] || { name: "---", score: 0 };
-        body.innerHTML += `<tr ${i===0 && e.score>0 ? "class='rank-1'" : ""}><td>#${i+1}</td><td>${e.name}</td><td>${e.score}</td></tr>`;
+        let r = l[i] || { n: "---", v: 0 };
+        rows.innerHTML += `<tr><td>${i+1}</td><td>${r.n}</td><td>${r.v}</td></tr>`;
       }
     }
 
-    function submitScore() {
-      let name = document.getElementById("initials").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "YOU";
-      let list = getScores(mode);
-      list.push({ name: name, score: score });
-      list.sort((a, b) => b.score - a.score);
-      localStorage.setItem("snake_lb_" + mode, JSON.stringify(list.slice(0, 10)));
-      document.getElementById("nameBox").style.display = "none";
-      showBoard(mode);
+    function save() {
+      let n = init.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "YOU";
+      let l = get(mode); l.push({ n: n, v: score }); l.sort((a, b) => b.v - a.v);
+      localStorage.setItem("snk_" + mode, JSON.stringify(l.slice(0, 10)));
+      nameBox.style.display = "none"; lb(mode);
     }
 
-    function startGame(m) {
-      mode = m; clearTimeout(timer); snake = [{x:200,y:200}]; dx = 20; dy = 0; food = {x:100,y:100}; score = 0; over = false;
-      speed = m === "easy" ? 185 : m === "normal" ? 180 : m === "medium" ? 115 : 70;
-      document.getElementById("nameBox").style.display = "none";
-      document.getElementById("sc").innerText = "Score: 0 (" + mode.toUpperCase() + ")";
-      document.getElementById("menu").style.display = "none";
-      document.getElementById("gameArea").style.display = "block";
-      tick();
+    function go(m) {
+      mode = m; clearTimeout(t); s = [{x:200,y:200}]; dx = 20; dy = 0; f = {x:100,y:100}; score = 0; over = false;
+      spd = m === "easy" ? 185 : m === "normal" ? 180 : m === "medium" ? 115 : 70;
+      nameBox.style.display = "none"; sc.innerText = "Score: 0 (" + m.toUpperCase() + ")";
+      menu.style.display = "none"; game.style.display = "block"; tick();
     }
 
-    function openMenu() {
-      clearTimeout(timer); over = true;
-      document.getElementById("gameArea").style.display = "none";
-      document.getElementById("menu").style.display = "block";
-      showBoard(mode, document.querySelectorAll(".lb-tab")[["easy","normal","medium","hard"].indexOf(mode)]);
+    function toMenu() {
+      clearTimeout(t); over = true; game.style.display = "none"; menu.style.display = "block";
+      lb(mode, document.querySelectorAll(".tab")[["easy","normal","medium","hard"].indexOf(mode)]);
     }
 
-    function turn(nx, ny) { if (nx !== 0 && dx === 0) { dx = nx; dy = 0; } if (ny !== 0 && dy === 0) { dx = 0; dy = ny; } }
-
+    function turn(nx, ny) { if (nx && !dx) { dx = nx; dy = 0; } if (ny && !dy) { dx = 0; dy = ny; } }
     onkeydown = e => {
-      if (document.activeElement === document.getElementById("initials")) { if (e.key === "Enter") submitScore(); return; }
       let k = e.key.toLowerCase();
-      if (k==="arrowup"||k==="w") turn(0,-20);
-      if (k==="arrowdown"||k==="s") turn(0,20);
-      if (k==="arrowleft"||k==="a") turn(-20,0);
-      if (k==="arrowright"||k==="d") turn(20,0);
-      if (e.code==="Space" && over && document.getElementById("nameBox").style.display === "none") startGame(mode);
+      if (k==="arrowup"||k==="w") turn(0,-20); if (k==="arrowdown"||k==="s") turn(0,20);
+      if (k==="arrowleft"||k==="a") turn(-20,0); if (k==="arrowright"||k==="d") turn(20,0);
     };
-
-    function endGame() {
-      over = true; document.getElementById("sc").innerText = "GAME OVER! Final Score: " + score;
-      let list = getScores(mode);
-      if (score > 0 && (list.length < 10 || score > list[list.length - 1].score)) {
-        document.getElementById("nameBox").style.display = "block";
-        document.getElementById("initials").value = ""; document.getElementById("initials").focus();
-      }
-    }
 
     function tick() {
       if (over) return;
-      let head = { x: snake[0].x + dx, y: snake[0].y + dy };
-      if (mode === "easy") {
-        if (head.x < 0) head.x = 420; if (head.x >= 440) head.x = 0;
-        if (head.y < 0) head.y = 420; if (head.y >= 440) head.y = 0;
-      } else if (head.x < 0 || head.x >= 440 || head.y < 0 || head.y >= 440) { endGame(); return; }
+      let h = { x: s[0].x + dx, y: s[0].y + dy };
+      if (mode === "easy") { h.x = (h.x + 440) % 440; h.y = (h.y + 440) % 440; }
+      else if (h.x < 0 || h.x >= 440 || h.y < 0 || h.y >= 440) return end();
+      if (s.some(p => p.x === h.x && p.y === h.y)) return end();
 
-      if (snake.some(s => s.x===head.x && s.y===head.y)) { endGame(); return; }
-      snake.unshift(head);
-      if (head.x === food.x && head.y === food.y) {
-        score += 10; document.getElementById("sc").innerText = "Score: " + score + " (" + mode.toUpperCase() + ")";
-        food = { x: Math.floor(Math.random()*22)*20, y: Math.floor(Math.random()*22)*20 };
-        if (mode === "normal" && speed > 65) speed -= 5;
-      } else snake.pop();
+      s.unshift(h);
+      if (h.x === f.x && h.y === f.y) {
+        score += 10; sc.innerText = "Score: " + score + " (" + mode.toUpperCase() + ")";
+        f = { x: Math.floor(Math.random()*22)*20, y: Math.floor(Math.random()*22)*20 };
+        if (mode === "normal" && spd > 65) spd -= 5;
+      } else s.pop();
 
       ctx.clearRect(0, 0, 440, 440);
-      ctx.fillStyle = "#ef4444"; ctx.fillRect(food.x+2, food.y+2, 16, 16);
-      snake.forEach((s, i) => { ctx.fillStyle = i===0 ? "#4ade80" : "#22c55e"; ctx.fillRect(s.x+1, s.y+1, 18, 18); });
-      timer = setTimeout(tick, speed);
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(f.x+2, f.y+2, 16, 16);
+      s.forEach((p, i) => { ctx.fillStyle = i ? "#22c55e" : "#4ade80"; ctx.fillRect(p.x+1, p.y+1, 18, 18); });
+      t = setTimeout(tick, spd);
     }
+
+    function end() {
+      over = true; sc.innerText = "GAME OVER! Score: " + score;
+      let l = get(mode);
+      if (score > 0 && (l.length < 10 || score > l[l.length - 1].v)) { nameBox.style.display = "block"; init.value = ""; }
+    }
+    lb("easy");
+  </script>
+</body>
+</html>
