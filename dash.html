@@ -11,7 +11,12 @@
 </head>
 <body>
   <h2>Geometry Dash</h2>
-  <iframe src="https://turbowarp.org" allowtransparency="true" frameborder="0" scrolling="no" allowfullscreen></iframe>
+  <iframe id="gd" allowtransparency="true" frameborder="0" scrolling="no" allowfullscreen></iframe>
+  <script>
+    const host = "https://turbowarp.org";
+    const gameId = "105500895";
+    document.getElementById("gd").src = host + "/" + gameId + "/embed";
+  </script>
   <a href="index.html">⬅ Back to All Those Awesome Games</a>
 </body>
 </html>
