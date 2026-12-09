@@ -1,91 +1,169 @@
-html
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Spaceship Impostor</title>
+  <title>Spaceship Impostor 2.0</title>
   <style>
-    body { background: #0b0c10; color: #fff; font-family: sans-serif; text-align: center; }
-    button { padding: 10px 18px; margin: 5px; font-weight: bold; border-radius: 6px; cursor: pointer; border: 2px solid #45a29e; background: #1f2833; color: #fff; }
-    button.on { border-color: #66fcf1; background: #2c3e50; }
-    canvas { background: #1f2833; border: 3px solid #45a29e; display: none; margin: 10px auto; }
-    a { color: #aaa; display: block; margin-top: 15px; }
+    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
+    h2 { color: #ff2e2e; margin: 0 0 5px; }
+    #msg { color: #cbd5e1; margin: 0 0 10px; font-size: 16px; }
+    #menu { background: #1e293b; border: 2px solid #38bdf8; border-radius: 12px; width: 380px; margin: 30px auto; padding: 20px; }
+    button { padding: 10px 18px; margin: 5px; font-weight: bold; border-radius: 8px; cursor: pointer; border: 2px solid #475569; background: #0f172a; color: #fff; }
+    button.on { border-color: #38bdf8; background: #1e3a8a; }
+    #hud { display: none; justify-content: center; gap: 25px; font-weight: bold; color: #38bdf8; margin-bottom: 8px; }
+    canvas { background: #1e293b; border: 3px solid #38bdf8; border-radius: 8px; display: none; margin: 0 auto; }
+    a { color: #94a3b8; display: inline-block; margin-top: 12px; text-decoration: none; }
   </style>
 </head>
 <body>
-  <h2 style="color:#ff2e2e">Spaceship Impostor</h2>
-  <p id="msg">Pick your color and crewmate count!</p>
+  <h2>Spaceship Impostor 2.0</h2>
+  <p id="msg">Configure your match!</p>
 
   <div id="menu">
+    <p>Choose Color:</p>
     <button id="cRed" class="on" onclick="setC('#ff2e2e','cRed')">Red</button>
-    <button id="cBlk" onclick="setC('#222','cBlk')">Black</button>< <button id="n5" class="on" onclick="setN(5,'n5')">5 Crewmates</button>
+    <button id="cBlk" onclick="setC('#1e1e24','cBlk')">Black</button>
+    <p>Choose Crewmates:</p>
+    <button id="n5" class="on" onclick="setN(5,'n5')">5 Crewmates</button>
     <button id="n8" onclick="setN(8,'n8')">8 Crewmates</button><br><br>
-    <button style="background:#45a29e;color:#000" onclick="start()">Start Game</button>
+    <button style="background:#38bdf8;color:#000;font-size:18px;padding:12px 30px" onclick="start()">Launch Ship</button>
   </div>
 
-  <div id="tip" style="display:none;color:#66fcf1">Move: WASD/Arrows | Eliminate: SPACE | Vent: V</div>
-  <canvas id="g" width="640" height="400"></canvas>
+  <div id="hud">
+    <span id="killCd">Eliminate [SPACE]: READY</span>
+    <span id="sabCd">Sabotage Lights [E]: READY</span>
+    <span>Vent: [V]</span>
+  </div>
+
+  <canvas id="g" width="760" height="480"></canvas>
   <a href="index.html">⬅ Back to All Those Awesome Games</a>
 
   <script>
     const c = document.getElementById("g"), ctx = c.getContext("2d");
     let col = "#ff2e2e", cnt = 5, run = false, over = false, keys = {};
-    let p = { x: 60, y: 60, s: 3.5 }, crew = [];
-    const vents = [{x:50,y:50}, {x:590,y:50}, {x:590,y:350}, {x:50,y:350}];
+    let p = { x: 120, y: 110, r: 12, s: 3.2 }, crew = [], killTimer = 0, sabTimer = 0, lightsOut = 0;
+
+    // Ship Walls (Creates 4 Rooms: Cafeteria, Security, MedBay, Electrical)
+    const walls = [
+      {x:0,y:0,w:760,h:15}, {x:0,y:465,w:760,h:15}, {x:0,y:0,w:15,h:480}, {x:745,y:0,w:15,h:480},
+      {x:310,y:15,w:20,h:140}, {x:310,y:235,w:20,h:230}, // Vertical divider with hallway gap
+      {x:15,y:235,w:110,h:20}, {x:205,y:235,w:105,h:20}, // Left horizontal divider
+      {x:330,y:235,w:130,h:20}, {x:540,y:235,w:205,h:20}  // Right horizontal divider
+    ];
+    const vents = [{x:55,y:55}, {x:705,y:55}, {x:705,y:425}, {x:55,y:425}];
     const cols = ["#0fc","#ff0","#f6f","#39f","#f90","#6f6","#fff","#b6f"];
 
-    function setC(v, id) { col = v; document.getElementById("cRed").className=""; document.getElementById("cBlk").className=""; document.getElementById(id).className="on"; }
-    function setN(v, id) { cnt = v; document.getElementById("n5").className=""; document.getElementById("n8").className=""; document.getElementById(id).className="on"; }
+    function setC(v, id) { col = v; cRed.className = cBlk.className = ""; document.getElementById(id).className = "on"; }
+    function setN(v, id) { cnt = v; n5.className = n8.className = ""; document.getElementById(id).className = "on"; }
 
-    function start() {
-      for (let i = 0; i < cnt; i++) crew.push({ x: 150+Math.random()*430, y: 60+Math.random()*280, dx: (Math.random()>.5?1.5:-1.5), dy: (Math.random()>.5?1.5:-1.5), c: cols[i], ok: true });
-      document.getElementById("menu").style.display = "none";
-      document.getElementById("tip").style.display = "block";
-      c.style.display = "block"; run = true; updateMsg(); loop();
+    function hitWall(x, y, r) {
+      return walls.some(w => x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h);
     }
 
-    onkeydown = e => { keys[e.key.toLowerCase()] = true;
-      if (e.code === "Space" && run && !over) kill();
-      if (e.key.toLowerCase() === "v" && run && !over) vent();
+    function lineBlocked(x1, y1, x2, y2) {
+      for (let t = 0.1; t < 1; t += 0.1) if (hitWall(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 2)) return true;
+      return false;
+    }
+
+    function start() {
+      const spawns = [{x:550,y:100},{x:650,y:150},{x:120,y:360},{x:220,y:400},{x:500,y:360},{x:650,y:380},{x:220,y:100},{x:450,y:180}];
+      for (let i = 0; i < cnt; i++) {
+        let ang = Math.random() * Math.PI * 2;
+        crew.push({ x: spawns[i].x, y: spawns[i].y, ang: ang, sp: 1.4, c: cols[i], ok: true, turn: 60 });
+      }
+      menu.style.display = "none"; hud.style.display = "flex"; c.style.display = "block";
+      run = true; updateMsg(); loop();
+    }
+
+    onkeydown = e => {
+      let k = e.key.toLowerCase(); keys[k] = true;
+      if (e.code === "Space" && run && !over && killTimer <= 0) kill();
+      if (k === "v" && run && !over) vent();
+      if (k === "e" && run && !over && sabTimer <= 0) { lightsOut = 420; sabTimer = 900; }
     };
     onkeyup = e => keys[e.key.toLowerCase()] = false;
 
     function vent() {
-      for (let i = 0; i < 4; i++) if (Math.hypot(p.x-vents[i].x, p.y-vents[i].y) < 40) { p.x = vents[(i+1)%4].x; p.y = vents[(i+1)%4].y; break; }
+      for (let i = 0; i < 4; i++) if (Math.hypot(p.x - vents[i].x, p.y - vents[i].y) < 35) {
+        p.x = vents[(i + 1) % 4].x; p.y = vents[(i + 1) % 4].y; break;
+      }
     }
 
     function kill() {
-      for (let m of crew) if (m.ok && Math.hypot(p.x-m.x, p.y-m.y) < 45) {
-        if (crew.some(w => w !== m && w.ok && Math.hypot(m.x-w.x, m.y-w.y) < 140)) { over = true; document.getElementById("msg").innerText = "CAUGHT! Someone saw you! (Refresh to retry)"; return; }
-        m.ok = false; updateMsg(); break;
+      for (let m of crew) if (m.ok && Math.hypot(p.x - m.x, p.y - m.y) < 42) {
+        let visRange = lightsOut > 0 ? 45 : 165;
+        let seen = crew.some(w => w !== m && w.ok && Math.hypot(m.x - w.x, m.y - w.y) < visRange && !lineBlocked(w.x, w.y, m.x, m.y));
+        if (seen) { over = true; msg.innerText = "CAUGHT! A crewmate in the room saw you! (Refresh to retry)"; return; }
+        m.ok = false; killTimer = 180; updateMsg(); break;
       }
     }
 
     function updateMsg() {
       let left = crew.filter(m => m.ok).length;
-      document.getElementById("msg").innerText = left ? "Crewmates Left: " + left : "VICTORY! All Crewmates eliminated! (Refresh to replay)";
+      msg.innerText = left ? "Crewmates Left: " + left : "VICTORY! You took over the ship! (Refresh to replay)";
       if (!left) over = true;
     }
 
     function loop() {
-      if (keys.w || keys.arrowup) p.y = Math.max(20, p.y - p.s);
-      if (keys.s || keys.arrowdown) p.y = Math.min(380, p.y + p.s);
-      if (keys.a || keys.arrowleft) p.x = Math.max(20, p.x - p.s);if (keys.d || keys.arrowright) p.x = Math.min(620, p.x + p.s);
+      let nx = p.x, ny = p.y;
+      if (keys.w || keys.arrowup) ny -= p.s;
+      if (keys.s || keys.arrowdown) ny += p.s;
+      if (!hitWall(p.x, ny, p.r)) p.y = ny;
+      if (keys.a || keys.arrowleft) nx -= p.s;
+      if (keys.d || keys.arrowright) nx += p.s;
+      if (!hitWall(nx, p.y, p.r)) p.x = nx;
 
-      ctx.clearRect(0, 0, 640, 400);
-      vents.forEach(v => { ctx.fillStyle="#555"; ctx.fillRect(v.x-15, v.y-12, 30, 24); });
+      if (killTimer > 0) killTimer--;
+      if (sabTimer > 0) sabTimer--;
+      if (lightsOut > 0) lightsOut--;
+      killCd.innerText = killTimer > 0 ? "Eliminate: " + Math.ceil(killTimer / 60) + "s" : "Eliminate [SPACE]: READY";
+      sabCd.innerText = lightsOut > 0 ? "LIGHTS OUT!" : (sabTimer > 0 ? "Sabotage: " + Math.ceil(sabTimer / 60) + "s" : "Sabotage Lights [E]: READY");
+
+      ctx.clearRect(0, 0, 760, 480);
+
+      // Room Labels
+      ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.font = "bold 22px sans-serif";
+      ctx.fillText("CAFETERIA", 90, 130); ctx.fillText("SECURITY", 470, 130);
+      ctx.fillText("MEDBAY", 100, 360); ctx.fillText("ELECTRICAL", 460, 360);
+
+      // Vents
+      vents.forEach(v => { ctx.fillStyle = "#475569"; ctx.fillRect(v.x - 15, v.y - 12, 30, 24); });
+
+      // Crewmates & Vision Cones
       crew.forEach(m => {
-        if (m.ok) { m.x += m.dx; m.y += m.dy; if (m.x<20||m.x>620) m.dx*=-1; if (m.y<20||m.y>380) m.dy*=-1; }
-        draw(m.x, m.y, m.c, m.ok);
+        if (m.ok) {
+          let mx = m.x + Math.cos(m.ang) * m.sp, my = m.y + Math.sin(m.ang) * m.sp;
+          if (hitWall(mx, my, 12) || --m.turn <= 0) { m.ang = Math.random() * Math.PI * 2; m.turn = 50 + Math.random() * 80; }
+          else { m.x = mx; m.y = my; }
+
+          // Vision Cone
+          let coneLen = lightsOut > 0 ? 45 : 130;
+          ctx.fillStyle = lightsOut > 0 ? "rgba(255,255,0,0.08)" : "rgba(255,255,150,0.14)";
+          ctx.beginPath(); ctx.moveTo(m.x, m.y);
+          ctx.arc(m.x, m.y, coneLen, m.ang - 0.5, m.ang + 0.5); ctx.fill();
+        }
+        drawCrew(m.x, m.y, m.c, m.ok);
       });
-      draw(p.x, p.y, col, true);
+
+      drawCrew(p.x, p.y, col, true);
+
+      // Walls
+      ctx.fillStyle = "#334155";
+      walls.forEach(w => ctx.fillRect(w.x, w.y, w.w, w.h));
+
+      // Dark overlay during Sabotage
+      if (lightsOut > 0) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(0, 0, 760, 480);
+      }
+
       if (!over) requestAnimationFrame(loop);
     }
 
-    function draw(x, y, color, alive) {
+    function drawCrew(x, y, color, alive) {
       ctx.fillStyle = color;
-      if (!alive) { ctx.fillRect(x-10, y, 20, 9); ctx.fillStyle="#fff"; ctx.fillRect(x-3, y-5, 6, 6); return; }
-      ctx.fillRect(x-11, y-15, 22, 30); ctx.strokeStyle="#666"; ctx.strokeRect(x-11, y-15, 22, 30);
-      ctx.fillStyle = "#aef"; ctx.fillRect(x-2, y-9, 12, 8);
+      if (!alive) { ctx.fillRect(x - 10, y, 20, 9); ctx.fillStyle = "#fff"; ctx.fillRect(x - 3, y - 5, 6, 6); return; }
+      ctx.fillRect(x - 11, y - 14, 22, 28); ctx.strokeStyle = "#64748b"; ctx.strokeRect(x - 11, y - 14, 22, 28);
+      ctx.fillStyle = "#bae6fd"; ctx.fillRect(x - 2, y - 8, 12, 7);
     }
   </script>
 </body>
