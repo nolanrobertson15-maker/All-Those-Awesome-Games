@@ -1,0 +1,92 @@
+html
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Spaceship Impostor</title>
+  <style>
+    body { background: #0b0c10; color: #fff; font-family: sans-serif; text-align: center; }
+    button { padding: 10px 18px; margin: 5px; font-weight: bold; border-radius: 6px; cursor: pointer; border: 2px solid #45a29e; background: #1f2833; color: #fff; }
+    button.on { border-color: #66fcf1; background: #2c3e50; }
+    canvas { background: #1f2833; border: 3px solid #45a29e; display: none; margin: 10px auto; }
+    a { color: #aaa; display: block; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <h2 style="color:#ff2e2e">Spaceship Impostor</h2>
+  <p id="msg">Pick your color and crewmate count!</p>
+
+  <div id="menu">
+    <button id="cRed" class="on" onclick="setC('#ff2e2e','cRed')">Red</button>
+    <button id="cBlk" onclick="setC('#222','cBlk')">Black</button>< <button id="n5" class="on" onclick="setN(5,'n5')">5 Crewmates</button>
+    <button id="n8" onclick="setN(8,'n8')">8 Crewmates</button><br><br>
+    <button style="background:#45a29e;color:#000" onclick="start()">Start Game</button>
+  </div>
+
+  <div id="tip" style="display:none;color:#66fcf1">Move: WASD/Arrows | Eliminate: SPACE | Vent: V</div>
+  <canvas id="g" width="640" height="400"></canvas>
+  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+
+  <script>
+    const c = document.getElementById("g"), ctx = c.getContext("2d");
+    let col = "#ff2e2e", cnt = 5, run = false, over = false, keys = {};
+    let p = { x: 60, y: 60, s: 3.5 }, crew = [];
+    const vents = [{x:50,y:50}, {x:590,y:50}, {x:590,y:350}, {x:50,y:350}];
+    const cols = ["#0fc","#ff0","#f6f","#39f","#f90","#6f6","#fff","#b6f"];
+
+    function setC(v, id) { col = v; document.getElementById("cRed").className=""; document.getElementById("cBlk").className=""; document.getElementById(id).className="on"; }
+    function setN(v, id) { cnt = v; document.getElementById("n5").className=""; document.getElementById("n8").className=""; document.getElementById(id).className="on"; }
+
+    function start() {
+      for (let i = 0; i < cnt; i++) crew.push({ x: 150+Math.random()*430, y: 60+Math.random()*280, dx: (Math.random()>.5?1.5:-1.5), dy: (Math.random()>.5?1.5:-1.5), c: cols[i], ok: true });
+      document.getElementById("menu").style.display = "none";
+      document.getElementById("tip").style.display = "block";
+      c.style.display = "block"; run = true; updateMsg(); loop();
+    }
+
+    onkeydown = e => { keys[e.key.toLowerCase()] = true;
+      if (e.code === "Space" && run && !over) kill();
+      if (e.key.toLowerCase() === "v" && run && !over) vent();
+    };
+    onkeyup = e => keys[e.key.toLowerCase()] = false;
+
+    function vent() {
+      for (let i = 0; i < 4; i++) if (Math.hypot(p.x-vents[i].x, p.y-vents[i].y) < 40) { p.x = vents[(i+1)%4].x; p.y = vents[(i+1)%4].y; break; }
+    }
+
+    function kill() {
+      for (let m of crew) if (m.ok && Math.hypot(p.x-m.x, p.y-m.y) < 45) {
+        if (crew.some(w => w !== m && w.ok && Math.hypot(m.x-w.x, m.y-w.y) < 140)) { over = true; document.getElementById("msg").innerText = "CAUGHT! Someone saw you! (Refresh to retry)"; return; }
+        m.ok = false; updateMsg(); break;
+      }
+    }
+
+    function updateMsg() {
+      let left = crew.filter(m => m.ok).length;
+      document.getElementById("msg").innerText = left ? "Crewmates Left: " + left : "VICTORY! All Crewmates eliminated! (Refresh to replay)";
+      if (!left) over = true;
+    }
+
+    function loop() {
+      if (keys.w || keys.arrowup) p.y = Math.max(20, p.y - p.s);
+      if (keys.s || keys.arrowdown) p.y = Math.min(380, p.y + p.s);
+      if (keys.a || keys.arrowleft) p.x = Math.max(20, p.x - p.s);if (keys.d || keys.arrowright) p.x = Math.min(620, p.x + p.s);
+
+      ctx.clearRect(0, 0, 640, 400);
+      vents.forEach(v => { ctx.fillStyle="#555"; ctx.fillRect(v.x-15, v.y-12, 30, 24); });
+      crew.forEach(m => {
+        if (m.ok) { m.x += m.dx; m.y += m.dy; if (m.x<20||m.x>620) m.dx*=-1; if (m.y<20||m.y>380) m.dy*=-1; }
+        draw(m.x, m.y, m.c, m.ok);
+      });
+      draw(p.x, p.y, col, true);
+      if (!over) requestAnimationFrame(loop);
+    }
+
+    function draw(x, y, color, alive) {
+      ctx.fillStyle = color;
+      if (!alive) { ctx.fillRect(x-10, y, 20, 9); ctx.fillStyle="#fff"; ctx.fillRect(x-3, y-5, 6, 6); return; }
+      ctx.fillRect(x-11, y-15, 22, 30); ctx.strokeStyle="#666"; ctx.strokeRect(x-11, y-15, 22, 30);
+      ctx.fillStyle = "#aef"; ctx.fillRect(x-2, y-9, 12, 8);
+    }
+  </script>
+</body>
+</html>
