@@ -16,7 +16,10 @@
     .dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 6px; justify-content: center; margin: 10px auto; user-select: none; }
     .btn { background: #1e293b; border: 2px solid #22c55e; color: #fff; font-size: 20px; border-radius: 12px; cursor: pointer; }
     .btn:active { background: #22c55e; color: #000; }
-    a { color: #38bdf8; text-decoration: none; font-size: 16px; display: inline-block; margin-top: 10px; }
+    .action-row { display: flex; justify-content: center; gap: 14px; margin: 14px auto 8px; }
+    .act-btn { background: #1e293b; border: 2px solid #38bdf8; color: #fff; font-weight: bold; padding: 10px 24px; border-radius: 10px; font-size: 15px; cursor: pointer; }
+    .act-btn:active { background: #38bdf8; color: #000; }
+    a { color: #38bdf8; text-decoration: none; font-size: 16px; display: inline-block; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -27,7 +30,7 @@
 
     <button class="mode-btn" onclick="startGame('easy')">
       <span class="mode-title">🟢 Easy</span>
-      <span class="mode-desc">Slow and steady speed — great for relaxing and high scores.</span>
+      <span class="mode-desc">Slow speed + wrap-around walls! Go through a wall and pop out the other side.</span>
     </button>
 
     <button class="mode-btn" onclick="startGame('normal')">
@@ -53,9 +56,14 @@
     <div class="dpad">
       <div></div><button class="btn" onclick="turn(0,-20)">▲</button><div></div>
       <button class="btn" onclick="turn(-20,0)">◀</button>
-      <button class="btn" style="font-size:12px" onclick="location.reload()">MENU</button>
+      <div></div>
       <button class="btn" onclick="turn(20,0)">▶</button>
       <div></div><button class="btn" onclick="turn(0,20)">▼</button><div></div>
+    </div>
+
+    <div class="action-row">
+      <button class="act-btn" style="border-color:#22c55e" onclick="retryGame()">🔄 Retry</button>
+      <button class="act-btn" onclick="openMenu()">📋 Menu</button>
     </div>
   </div>
 
@@ -64,18 +72,37 @@
   <script>
     const c = document.getElementById("g"), ctx = c.getContext("2d");
     let snake = [{x:200,y:200}], dx = 20, dy = 0, food = {x:100,y:100}, score = 0, over = false;
-    let speed = 180, mode = "normal";
+    let speed = 180, mode = "normal", loopTimer = null;
 
     function startGame(chosenMode) {
       mode = chosenMode;
+      clearTimeout(loopTimer);
+      snake = [{x:200,y:200}];
+      dx = 20; dy = 0;
+      food = {x:100,y:100};
+      score = 0;
+      over = false;
+
       if (mode === "easy") speed = 185;
       if (mode === "normal") speed = 180;
       if (mode === "medium") speed = 115;
       if (mode === "hard") speed = 70;
 
+      document.getElementById("sc").innerText = "Score: 0 (" + mode.toUpperCase() + ")";
       document.getElementById("menu").style.display = "none";
       document.getElementById("gameArea").style.display = "block";
       tick();
+    }
+
+    function retryGame() {
+      startGame(mode);
+    }
+
+    function openMenu() {
+      clearTimeout(loopTimer);
+      over = true;
+      document.getElementById("gameArea").style.display = "none";
+      document.getElementById("menu").style.display = "block";
     }
 
     function turn(nx, ny) {
@@ -89,15 +116,29 @@
       if (k==="arrowdown"||k==="s") turn(0,20);
       if (k==="arrowleft"||k==="a") turn(-20,0);
       if (k==="arrowright"||k==="d") turn(20,0);
-      if (e.code==="Space" && over) location.reload();
+      if (e.code==="Space" && over) retryGame();
     };
 
     function tick() {
       if (over) return;
       let head = { x: snake[0].x + dx, y: snake[0].y + dy };
-      if (head.x < 0 || head.x >= 440 || head.y < 0 || head.y >= 440 || snake.some(s => s.x===head.x && s.y===head.y)) {
+
+      if (mode === "easy") {
+        if (head.x < 0) head.x = 420;
+        if (head.x >= 440) head.x = 0;
+        if (head.y < 0) head.y = 420;
+        if (head.y >= 440) head.y = 0;
+      } else {
+        if (head.x < 0 || head.x >= 440 || head.y < 0 || head.y >= 440) {
+          over = true;
+          document.getElementById("sc").innerText = "GAME OVER! Score: " + score;
+          return;
+        }
+      }
+
+      if (snake.some(s => s.x===head.x && s.y===head.y)) {
         over = true;
-        document.getElementById("sc").innerText = "GAME OVER! Score: " + score + " (Tap MENU or SPACE)";
+        document.getElementById("sc").innerText = "GAME OVER! Score: " + score;
         return;
       }
 
@@ -115,7 +156,7 @@
       ctx.fillStyle = "#ef4444"; ctx.fillRect(food.x+2, food.y+2, 16, 16);
       snake.forEach((s, i) => { ctx.fillStyle = i===0 ? "#4ade80" : "#22c55e"; ctx.fillRect(s.x+1, s.y+1, 18, 18); });
 
-      setTimeout(tick, speed);
+      loopTimer = setTimeout(tick, speed);
     }
   </script>
 </body>
