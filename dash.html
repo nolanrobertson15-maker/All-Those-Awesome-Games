@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Neon Dash</title>
+  <style>
+    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
+    canvas { background: #111827; border: 3px solid #f43f5e; border-radius: 10px; display: block; margin: 15px auto; }
+    a { color: #38bdf8; text-decoration: none; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <h2 style="color:#f43f5e;margin:0">Neon Dash</h2>
+  <p id="sc" style="margin:5px">Score: 0 | Press SPACE or Click to Jump!</p>
+  <canvas id="g" width="750" height="320"></canvas>
+  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+  <script>
+    const c = document.getElementById("g"), ctx = c.getContext("2d");
+    let p = { x: 80, y: 240, w: 30, h: 30, dy: 0, rot: 0, ground: true };
+    let obs = [], score = 0, speed = 6, over = false, frame = 0;
+
+    function jump() {
+      if (over) { obs = []; score = 0; speed = 6; p.y = 240; p.dy = 0; over = false; loop(); return; }
+      if (p.ground) { p.dy = -12.5; p.ground = false; }
+    }
+    onkeydown = e => { if (e.code === "Space" || e.code === "ArrowUp") jump(); };
+    c.onmousedown = jump;
+
+    function loop() {
+      ctx.clearRect(0, 0, 750, 320);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 270, 750, 50); // Floor
+
+      p.dy += 0.65; p.y += p.dy;
+      if (p.y >= 240) { p.y = 240; p.dy = 0; p.ground = true; p.rot = Math.round(p.rot / 90) * 90; }
+      else p.rot += 6;
+
+      // Draw Rotating Cube
+      ctx.save(); ctx.translate(p.x + 15, p.y + 15); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(-15, -15, 30, 30);
+      ctx.strokeStyle = "#fff"; ctx.strokeRect(-15, -15, 30, 30);
+      ctx.restore();
+
+      if (++frame % Math.max(45, Math.floor(95 - speed * 3)) === 0) obs.push({ x: 760, w: 26, h: 32 });
+
+      for (let i = obs.length - 1; i >= 0; i--) {
+        let o = obs[i]; o.x -= speed;
+        // Draw Spike
+        ctx.fillStyle = "#f43f5e"; ctx.beginPath();
+        ctx.moveTo(o.x, 270); ctx.lineTo(o.x + o.w / 2, 270 - o.h); ctx.lineTo(o.x + o.w, 270); ctx.fill();
+
+        if (p.x + 24 > o.x + 5 && p.x + 6 < o.x + o.w - 5 && p.y + 28 > 270 - o.h + 6) over = true;
+        if (o.x < -30) { obs.splice(i, 1); score++; speed += 0.12; }
+      }
+
+      document.getElementById("sc").innerText = over ? "CRASHED! Final Score: " + score + " (Click or SPACE to retry)" : "Score: " + score;
+      if (!over) requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
