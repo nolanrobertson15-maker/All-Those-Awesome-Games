@@ -1,36 +1,55 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Neon Brick Breaker</title>
   <style>
-    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
-    canvas { background: #111827; border: 3px solid #a855f7; border-radius: 10px; display: block; margin: 15px auto; }
-    a { color: #38bdf8; text-decoration: none; font-size: 18px; }
+    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 10px; touch-action: manipulation; }
+    canvas { background: #111827; border: 3px solid #a855f7; border-radius: 10px; display: block; margin: 10px auto; max-width: 95vw; height: auto; }
+    .btns { display: flex; justify-content: center; gap: 25px; margin: 12px auto; user-select: none; }
+    .btn { background: #1e293b; border: 2px solid #a855f7; color: #fff; font-size: 22px; width: 110px; height: 55px; border-radius: 12px; cursor: pointer; }
+    .btn:active { background: #a855f7; color: #000; }
+    a { color: #38bdf8; text-decoration: none; font-size: 16px; display: inline-block; margin-top: 8px; }
   </style>
 </head>
 <body>
   <h2 style="color:#a855f7;margin:0">Neon Brick Breaker</h2>
-  <p id="sc" style="margin:5px">Move Mouse to control paddle!</p>
+  <p id="sc" style="margin:5px">Drag screen or use buttons below!</p>
   <canvas id="g" width="600" height="420"></canvas>
+
+  <div class="btns">
+    <button class="btn" ontouchstart="moveL=true" ontouchend="moveL=false" onmousedown="moveL=true" onmouseup="moveL=false">◀ LEFT</button>
+    <button class="btn" ontouchstart="moveR=true" ontouchend="moveR=false" onmousedown="moveR=true" onmouseup="moveR=false">RIGHT ▶</button>
+  </div>
+
   <a href="index.html">⬅ Back to All Those Awesome Games</a>
   <script>
     const c = document.getElementById("g"), ctx = c.getContext("2d");
-    let pad = 250, bx = 300, by = 300, dx = 4, dy = -4, bricks = [], score = 0, over = false;
+    let pad = 250, bx = 300, by = 300, dx = 4, dy = -4, bricks = [], score = 0, over = false, moveL = false, moveR = false;
     const cols = ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#38bdf8"];
 
     for (let r = 0; r < 5; r++) for (let col = 0; col < 8; col++)
       bricks.push({ x: 25 + col * 70, y: 35 + r * 28, w: 62, h: 18, c: cols[r], ok: true });
 
-    c.onmousemove = e => { let rect = c.getBoundingClientRect(); pad = e.clientX - rect.left - 50; };
+    function setPad(clientX) {
+      let rect = c.getBoundingClientRect();
+      let scaleX = c.width / rect.width;
+      pad = Math.max(0, Math.min(500, (clientX - rect.left) * scaleX - 50));
+    }
+    c.onmousemove = e => setPad(e.clientX);
+    c.ontouchmove = e => { e.preventDefault(); setPad(e.touches[0].clientX); };
     c.onclick = () => { if (over) location.reload(); };
 
     function loop() {
+      if (moveL) pad = Math.max(0, pad - 7);
+      if (moveR) pad = Math.min(500, pad + 7);
+
       ctx.clearRect(0, 0, 600, 420);
       bx += dx; by += dy;
       if (bx < 8 || bx > 592) dx *= -1;
       if (by < 8) dy *= -1;
       if (by > 385 && by < 400 && bx > pad && bx < pad + 100) dy = -Math.abs(dy);
-      if (by > 420) { over = true; document.getElementById("sc").innerText = "GAME OVER! Score: " + score + " (Click to retry)"; }
+      if (by > 420) { over = true; document.getElementById("sc").innerText = "GAME OVER! Score: " + score + " (Tap screen to retry)"; }
 
       bricks.forEach(b => {
         if (!b.ok) return;
@@ -38,7 +57,7 @@
         if (bx > b.x && bx < b.x + b.w && by > b.y && by < b.y + b.h) { b.ok = false; dy *= -1; score += 10; document.getElementById("sc").innerText = "Score: " + score; }
       });
 
-      if (bricks.every(b => !b.ok)) { over = true; document.getElementById("sc").innerText = "YOU WIN! Score: " + score + " (Click to replay)"; }
+      if (bricks.every(b => !b.ok)) { over = true; document.getElementById("sc").innerText = "YOU WIN! Score: " + score + " (Tap screen to replay)"; }
       ctx.fillStyle = "#a855f7"; ctx.fillRect(pad, 392, 100, 12);
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
       if (!over) requestAnimationFrame(loop);
@@ -47,3 +66,4 @@
   </script>
 </body>
 </html>
+
