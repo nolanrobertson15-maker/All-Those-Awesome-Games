@@ -4,28 +4,59 @@
   <title>All Those Awesome Games</title>
   <style>
     body { background: #070b14; color: #fff; font-family: 'Segoe UI', sans-serif; text-align: center; margin: 0; }
-    header { background: linear-gradient(135deg, #0f172a, #1e1b4b); padding: 35px 20px; border-bottom: 3px solid #38bdf8; box-shadow: 0 4px 25px rgba(56, 189, 248, 0.25); }
-    h1 { margin: 0; font-size: 42px; background: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .badge { display: inline-block; background: #1e293b; border: 1px solid #38bdf8; color: #38bdf8; padding: 5px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-top: 10px; }
-    .grid { display: flex; justify-content: center; flex-wrap: wrap; gap: 25px; padding: 40px 20px; max-width: 1000px; margin: 0 auto; }
-    .card { background: #111827; border: 2px solid #1f2937; border-radius: 16px; width: 240px; padding: 22px; text-decoration: none; color: #fff; transition: 0.25s; display: flex; flex-direction: column; justify-content: space-between; }
+    header { background: linear-gradient(135deg, #0f172a, #1e1b4b); padding: 30px 20px; border-bottom: 3px solid #38bdf8; box-shadow: 0 4px 25px rgba(56, 189, 248, 0.25); }
+    h1 { margin: 0; font-size: 40px; background: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    
+    /* Search Bar & Category Buttons */
+    .controls { margin: 25px auto 10px; max-width: 800px; padding: 0 15px; }
+    #search { width: 100%; max-width: 420px; padding: 12px 18px; font-size: 16px; border-radius: 25px; border: 2px solid #38bdf8; background: #111827; color: #fff; outline: none; margin-bottom: 18px; }
+    #search::placeholder { color: #64748b; }
+    .cats { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .cat-btn { background: #1e293b; color: #cbd5e1; border: 2px solid #334155; padding: 8px 18px; border-radius: 20px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .cat-btn:hover, .cat-btn.active { background: #38bdf8; color: #070b14; border-color: #38bdf8; }
+
+    /* Game Grid */
+    .grid { display: flex; justify-content: center; flex-wrap: wrap; gap: 25px; padding: 30px 20px; max-width: 1000px; margin: 0 auto; }
+    .card { background: #111827; border: 2px solid #1f2937; border-radius: 16px; width: 230px; padding: 20px; text-decoration: none; color: #fff; transition: 0.25s; display: flex; flex-direction: column; justify-content: space-between; }
     .card:hover { border-color: #38bdf8; transform: translateY(-6px); box-shadow: 0 10px 25px rgba(56, 189, 248, 0.2); }
-    .icon { font-size: 52px; margin-bottom: 10px; }
-    .title { font-size: 21px; font-weight: bold; color: #f8fafc; }
-    .desc { font-size: 14px; color: #94a3b8; margin: 10px 0 18px; line-height: 1.4; }
-    .play-btn { background: #38bdf8; color: #070b14; font-weight: bold; padding: 10px; border-radius: 8px; font-size: 15px; }
+    .tag { align-self: center; background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: bold; padding: 3px 10px; border-radius: 10px; margin-bottom: 8px; text-transform: uppercase; }
+    .icon { font-size: 48px; margin-bottom: 8px; }
+    .title { font-size: 20px; font-weight: bold; color: #f8fafc; }
+    .desc { font-size: 13px; color: #94a3b8; margin: 8px 0 16px; line-height: 1.4; }
+    .play-btn { background: #38bdf8; color: #070b14; font-weight: bold; padding: 10px; border-radius: 8px; font-size: 14px; }
     .card:hover .play-btn { background: #7dd3fc; }
   </style>
 </head>
 <body>
   <header>
     <h1>ALL THOSE AWESOME GAMES</h1>
-    <div class="badge">5 PLAYABLE GAMES • FREE & UNBLOCKED</div>
+    <p style="color:#94a3b8; margin:8px 0 0;">Free Browser Arcade</p>
   </header>
 
-  <div class="grid">
-    <a href="imposter.html" class="card">
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search games..." onkeyup="filterGames()">
+    <div class="cats">
+      <button class="cat-btn active" onclick="setCat('all', this)">All Games</button>
+      <button class="cat-btn" onclick="setCat('action', this)">Action</button>
+      <button class="cat-btn" onclick="setCat('puzzle', this)">Puzzle</button>
+      <button class="cat-btn" onclick="setCat('arcade', this)">Arcade</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid">
+    <a href="dash.html" class="card" data-cat="action">
       <div>
+        <div class="tag">Action</div>
+        <div class="icon">🟦</div>
+        <div class="title">Geometry Dash</div>
+        <div class="desc">Jump and fly your way through danger in this rhythm-based platformer!</div>
+      </div>
+      <div class="play-btn">PLAY NOW</div>
+    </a>
+
+    <a href="imposter.html" class="card" data-cat="action">
+      <div>
+        <div class="tag">Action</div>
         <div class="icon">🚀</div>
         <div class="title">Spaceship Impostor 2.0</div>
         <div class="desc">Sneak through vents, sabotage ship lights, and eliminate the crew!</div>
@@ -33,8 +64,9 @@
       <div class="play-btn">PLAY NOW</div>
     </a>
 
-    <a href="hextris.html" class="card">
+    <a href="hextris.html" class="card" data-cat="puzzle">
       <div>
+        <div class="tag">Puzzle</div>
         <div class="icon">⬡</div>
         <div class="title">Hextris</div>
         <div class="desc">Rotate the hexagon to catch and match falling colored bars!</div>
@@ -42,17 +74,9 @@
       <div class="play-btn">PLAY NOW</div>
     </a>
 
-    <a href="dash.html" class="card">
+    <a href="snake.html" class="card" data-cat="arcade">
       <div>
-        <div class="icon">🟦</div>
-        <div class="title">Neon Dash</div>
-        <div class="desc">Leap over glowing spikes as the speed ramps up!</div>
-      </div>
-      <div class="play-btn">PLAY NOW</div>
-    </a>
-
-    <a href="snake.html" class="card">
-      <div>
+        <div class="tag">Arcade</div>
         <div class="icon">🐍</div>
         <div class="title">Neon Snake</div>
         <div class="desc">Eat glowing apples and grow your snake without crashing!</div>
@@ -60,8 +84,9 @@
       <div class="play-btn">PLAY NOW</div>
     </a>
 
-    <a href="bricks.html" class="card">
+    <a href="bricks.html" class="card" data-cat="arcade">
       <div>
+        <div class="tag">Arcade</div>
         <div class="icon">🧱</div>
         <div class="title">Neon Brick Breaker</div>
         <div class="desc">Smash every neon brick with your energy paddle!</div>
@@ -69,6 +94,28 @@
       <div class="play-btn">PLAY NOW</div>
     </a>
   </div>
+
+  <script>
+    let currentCat = 'all';
+
+    function setCat(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filterGames();
+    }
+
+    function filterGames() {
+      let query = document.getElementById('search').value.toLowerCase();
+      document.querySelectorAll('.card').forEach(card => {
+        let title = card.querySelector('.title').innerText.toLowerCase();
+        let cat = card.getAttribute('data-cat');
+        let matchesSearch = title.includes(query);
+        let matchesCat = (currentCat === 'all' || cat === currentCat);
+        card.style.display = (matchesSearch && matchesCat) ? 'flex' : 'none';
+      });
+    }
+  </script>
 </body>
 </html>
 
