@@ -32,7 +32,7 @@
 
     <button class="mode-btn" onclick="startGame('normal')">
       <span class="mode-title">🔵 Normal</span>
-      <span class="mode-desc">Starts steady and gets progressively faster every apple you eat!</span>
+      <span class="mode-desc">Starts nice and slow, then gets progressively faster every apple you eat!</span>
     </button>
 
     <button class="mode-btn" onclick="startGame('medium')">
@@ -64,14 +64,14 @@
   <script>
     const c = document.getElementById("g"), ctx = c.getContext("2d");
     let snake = [{x:200,y:200}], dx = 20, dy = 0, food = {x:100,y:100}, score = 0, over = false;
-    let speed = 120, mode = "normal";
+    let speed = 180, mode = "normal";
 
     function startGame(chosenMode) {
       mode = chosenMode;
-      if (mode === "easy") speed = 155;
-      if (mode === "normal") speed = 130;
-      if (mode === "medium") speed = 100;
-      if (mode === "hard") speed = 65;
+      if (mode === "easy") speed = 185;
+      if (mode === "normal") speed = 180;
+      if (mode === "medium") speed = 115;
+      if (mode === "hard") speed = 70;
 
       document.getElementById("menu").style.display = "none";
       document.getElementById("gameArea").style.display = "block";
@@ -106,7 +106,7 @@
         score += 10;
         document.getElementById("sc").innerText = "Score: " + score + " (" + mode.toUpperCase() + ")";
         food = { x: Math.floor(Math.random()*22)*20, y: Math.floor(Math.random()*22)*20 };
-        if (mode === "normal" && speed > 55) speed -= 4;
+        if (mode === "normal" && speed > 65) speed -= 5;
       } else {
         snake.pop();
       }
