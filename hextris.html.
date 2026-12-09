@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hextris</title>
+  <style>
+    body { background: #090d16; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
+    iframe { border: 3px solid #38bdf8; border-radius: 12px; width: 600px; height: 600px; max-width: 95%; }
+    a { display: block; margin-top: 12px; color: #38bdf8; text-decoration: none; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <iframe src="https://hextris.io" frameborder="0" allowfullscreen></iframe>
+  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+</body>
+</html>
