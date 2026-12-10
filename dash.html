@@ -1,22 +1,134 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Geometry Dash</title>
   <style>
-    body { background: #070b14; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
-    h2 { color: #38bdf8; margin: 0 0 10px; }
-    iframe { border: 3px solid #38bdf8; border-radius: 12px; width: 720px; height: 540px; max-width: 95%; box-shadow: 0 0 25px rgba(56, 189, 248, 0.3); }
-    a { display: block; margin-top: 15px; color: #38bdf8; text-decoration: none; font-size: 18px; }
+    body { background: #070b14; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 10px; touch-action: manipulation; }
+    #menu { background: #111827; border: 2px solid #38bdf8; border-radius: 14px; width: 92%; max-width: 400px; margin: 15px auto; padding: 18px; }
+    .lvl-btn { display: block; width: 100%; background: #1e293b; border: 2px solid #334155; color: #fff; padding: 12px; margin: 10px 0; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .lvl-btn:hover { border-color: #38bdf8; background: #0f172a; }
+    canvas { background: linear-gradient(180deg, #0f172a, #1e1b4b); border: 3px solid #38bdf8; border-radius: 10px; display: none; margin: 8px auto; max-width: 95vw; height: auto; }
+    .act { background: #1e293b; border: 2px solid #38bdf8; color: #fff; font-weight: bold; padding: 8px 18px; border-radius: 8px; margin: 6px; cursor: pointer; display: none; }
+    a { color: #38bdf8; text-decoration: none; font-size: 16px; display: block; margin-top: 10px; }
   </style>
 </head>
 <body>
-  <h2>Geometry Dash</h2>
-  <iframe id="gd" allowtransparency="true" frameborder="0" scrolling="no" allowfullscreen></iframe>
-  <script>
-    const host = "https://turbowarp.org";
-    const gameId = "105500895";
-    document.getElementById("gd").src = host + "/" + gameId + "/embed";
-  </script>
+  <h2 style="color:#38bdf8;margin:0 0 6px">Geometry Dash</h2>
+  <p id="hud" style="margin:4px;font-weight:bold;color:#94a3b8">Select a Level!</p>
+
+  <div id="menu">
+    <button class="lvl-btn" style="border-color:#22c55e;color:#4ade80" onclick="startDash(6, 85, 'STEREO MADNESS')">🟢 Stereo Madness (Easy)</button>
+    <button class="lvl-btn" style="border-color:#facc15;color:#facc15" onclick="startDash(7.5, 72, 'POLARGEIST')">🟡 Polargeist (Normal)</button>
+    <button class="lvl-btn" style="border-color:#f43f5e;color:#f43f5e" onclick="startDash(9.2, 58, 'DEADLOCKED')">🔴 Deadlocked (Demon)</button>
+  </div>
+
+  <canvas id="c" width="760" height="320"></canvas>
+  <button id="retryBtn" class="act" onclick="startDash(baseSpd, gapRate, lvlName)">🔄 Retry</button>
+  <button id="menuBtn" class="act" onclick="toMenu()">📋 Levels</button>
   <a href="index.html">⬅ Back to All Those Awesome Games</a>
+
+  <script>
+    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+    let p = { x: 90, y: 230, w: 32, h: 32, dy: 0, rot: 0, g: true };
+    let obs = [], parts = [], score = 0, best = 0, spd = 6, baseSpd = 6, gapRate = 85, lvlName = "", over = false, frame = 0, anim;
+
+    function startDash(s, gap, name) {
+      cancelAnimationFrame(anim);
+      baseSpd = spd = s; gapRate = gap; lvlName = name;
+      p = { x: 90, y: 230, w: 32, h: 32, dy: 0, rot: 0, g: true };
+      obs = []; parts = []; score = 0; over = false; frame = 0;
+      document.getElementById("menu").style.display = "none";
+      canvas.style.display = "block";
+      document.getElementById("retryBtn").style.display = "inline-block";
+      document.getElementById("menuBtn").style.display = "inline-block";
+      loop();
+    }
+
+    function toMenu() {
+      cancelAnimationFrame(anim); over = true;
+      canvas.style.display = "none";
+      document.getElementById("retryBtn").style.display = "none";
+      document.getElementById("menuBtn").style.display = "none";
+      document.getElementById("menu").style.display = "block";
+      document.getElementById("hud").innerText = "Select a Level!";
+    }
+
+    function jump() {
+      if (over) { startDash(baseSpd, gapRate, lvlName); return; }
+      if (p.g) {
+        p.dy = -12.8; p.g = false;
+        for (let i = 0; i < 8; i++) parts.push({ x: p.x, y: p.y + 30, vx: -Math.random() * 4, vy: (Math.random() - 0.5) * 4, life: 20 });
+      }
+    }
+
+    window.onkeydown = e => { if (e.code === "Space" || e.code === "ArrowUp" || e.key === "w") jump(); };
+    canvas.onmousedown = jump;
+    canvas.ontouchstart = e => { e.preventDefault(); jump(); };
+
+    function loop() {
+      ctx.clearRect(0, 0, 760, 320);
+
+      // Moving Grid Background
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.1)"; ctx.lineWidth = 1;
+      let off = (frame * spd * 0.4) % 40;
+      for (let x = -off; x < 760; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 262); ctx.stroke(); }
+
+      // Neon Floor
+      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 262, 760, 58);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, 262, 760, 4);
+
+      // Cube Physics
+      p.dy += 0.68; p.y += p.dy;
+      if (p.y >= 230) { p.y = 230; p.dy = 0; p.g = true; p.rot = Math.round(p.rot / 90) * 90; }
+      else p.rot += 6.5;
+
+      // Trail Particles
+      if (p.g && frame % 3 === 0) parts.push({ x: p.x, y: p.y + 28, vx: -2, vy: -Math.random() * 1.5, life: 16 });
+      for (let i = parts.length - 1; i >= 0; i--) {
+        let pt = parts[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        ctx.fillStyle = `rgba(56, 189, 248, ${pt.life / 20})`;
+        ctx.fillRect(pt.x, pt.y, 5, 5);
+        if (pt.life <= 0) parts.splice(i, 1);
+      }
+
+      // Draw Cube
+      ctx.save(); ctx.translate(p.x + 16, p.y + 16); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(-16, -16, 32, 32);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(-16, -16, 32, 32);
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(-6, -8, 6, 6); ctx.fillRect(4, -8, 6, 6); ctx.fillRect(-6, 4, 16, 5);
+      ctx.restore();
+
+      // Spawn Single Spikes, Double Spikes, or Blocks
+      if (++frame % gapRate === 0) {
+        let r = Math.random();
+        if (r < 0.45) obs.push({ x: 770, w: 28, h: 34, type: "spike" });
+        else if (r < 0.78) { obs.push({ x: 770, w: 26, h: 32, type: "spike" }); obs.push({ x: 796, w: 26, h: 32, type: "spike" }); }
+        else obs.push({ x: 770, w: 36, h: 36, type: "block" });
+      }
+
+      for (let i = obs.length - 1; i >= 0; i--) {
+        let o = obs[i]; o.x -= spd;
+        if (o.type === "spike") {
+          ctx.fillStyle = "#f43f5e"; ctx.beginPath();
+          ctx.moveTo(o.x, 262); ctx.lineTo(o.x + o.w / 2, 262 - o.h); ctx.lineTo(o.x + o.w, 262); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.stroke();
+        } else {
+          ctx.fillStyle = "#a855f7"; ctx.fillRect(o.x, 262 - o.h, o.w, o.h);
+          ctx.strokeStyle = "#fff"; ctx.strokeRect(o.x, 262 - o.h, o.w, o.h);
+        }
+
+        // Hitbox Check
+        if (p.x + 25 > o.x + 5 && p.x + 7 < o.x + o.w - 5 && p.y + 28 > 262 - o.h + 6) over = true;
+        if (o.x < -40) { obs.splice(i, 1); score++; if (score > best) best = score; spd += 0.05; }
+      }
+
+      document.getElementById("hud").innerText = over
+        ? `CRASHED! Score: ${score} | Best: ${best} (Tap or SPACE to retry)`
+        : `${lvlName} | Score: ${score} | Best: ${best}`;
+
+      if (!over) anim = requestAnimationFrame(loop);
+    }
+  </script>
 </body>
 </html>
