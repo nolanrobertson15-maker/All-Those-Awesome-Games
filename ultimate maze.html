@@ -2,179 +2,283 @@
 <html>
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>3D Maze Runner</title>
+  <title>Ultimate Maze Runner</title>
   <style>
-    body { background: #070b14; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 8px; touch-action: manipulation; }
-    canvas { background: #000; border: 3px solid #10b981; border-radius: 10px; display: block; margin: 6px auto; max-width: 95vw; height: auto; }
-    .controls { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 54px); gap: 6px; justify-content: center; margin: 8px auto; user-select: none; }
-    .btn { background: #1e293b; border: 2px solid #10b981; color: #fff; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer; }
-    .btn:active { background: #10b981; color: #000; }
-    .act { background: #1e293b; border: 2px solid #38bdf8; color: #fff; font-weight: bold; padding: 8px 18px; border-radius: 8px; margin: 4px; cursor: pointer; }
-    a { color: #38bdf8; text-decoration: none; font-size: 15px; display: inline-block; margin-top: 6px; }
+    * { box-sizing: border-box; }
+    body { background: #121214; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 12px; text-align: center; touch-action: manipulation; }
+    h2 { margin: 0 0 4px; font-size: 20px; }
+    #hud { margin: 0 0 8px; color: #a1a1aa; font-size: 14px; }
+    #view { width: 100%; max-width: 760px; height: 420px; margin: 0 auto; border: 1px solid #27272a; border-radius: 12px; overflow: hidden; background: #09090b; position: relative; cursor: crosshair; }
+    #map { position: absolute; top: 10px; left: 10px; border: 1px solid #3f3f46; border-radius: 6px; background: rgba(18,18,20,0.8); }
+    .bar { max-width: 760px; margin: 8px auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: #a1a1aa; }
+    .meter { flex: 1; height: 8px; background: #27272a; border-radius: 99px; overflow: hidden; }
+    #stam { height: 100%; width: 100%; background: #e4e4e7; }
+    .pad { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; justify-content: center; margin: 10px auto; user-select: none; }
+    .btn { background: #18181b; border: 1px solid #3f3f46; color: #f4f4f5; padding: 11px 0; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .btn:active { background: #6366f1; border-color: #6366f1; }
+    a { color: #a1a1aa; text-decoration: none; font-size: 14px; display: inline-block; margin-top: 6px; }
   </style>
 </head>
 <body>
-  <h2 style="color:#10b981;margin:0 0 2px;font-size:20px">3D Maze Runner</h2>
-  <p id="hud" style="margin:2px 0 6px;font-weight:bold;font-size:14px">Level 1 | Time: 45s</p>
-  <canvas id="c" width="480" height="300"></canvas>
-
-  <div class="controls">
-    <div></div>
-    <button class="btn" ontouchstart="keys.w=true" ontouchend="keys.w=false" onmousedown="keys.w=true" onmouseup="keys.w=false">▲ FWD</button>
-    <div></div>
-    <button class="btn" ontouchstart="keys.a=true" ontouchend="keys.a=false" onmousedown="keys.a=true" onmouseup="keys.a=false">↺ LEFT</button>
-    <button class="btn" ontouchstart="keys.s=true" ontouchend="keys.s=false" onmousedown="keys.s=true" onmouseup="keys.s=false">▼ BACK</button>
-    <button class="btn" ontouchstart="keys.d=true" ontouchend="keys.d=false" onmousedown="keys.d=true" onmouseup="keys.d=false">RIGHT ↻</button>
+  <h2>Ultimate Maze Runner</h2>
+  <p id="hud">Click view for mouse look · WASD move · Shift sprint</p>
+  <div id="view"><canvas id="map" width="110" height="110"></canvas></div>
+  <div class="bar">
+    <span>Stamina</span>
+    <div class="meter"><div id="stam"></div></div>
+    <button class="btn" style="padding:6px 12px" onclick="buildLevel(lvl)">Restart</button>
   </div>
-  <button class="act" style="border-color:#10b981" onclick="startLevel(lvl)">🔄 New 3D Maze</button>
-  <a href="index.html">⬅ Back to All Those Awesome Games</a>
+  <div class="pad">
+    <div></div>
+    <button class="btn" ontouchstart="k.w=1" ontouchend="k.w=0" onmousedown="k.w=1" onmouseup="k.w=0">Fwd</button>
+    <button class="btn" ontouchstart="k.shift=1" ontouchend="k.shift=0" onmousedown="k.shift=1" onmouseup="k.shift=0">Run</button>
+    <button class="btn" ontouchstart="k.a=1" ontouchend="k.a=0" onmousedown="k.a=1" onmouseup="k.a=0">Left</button>
+    <button class="btn" ontouchstart="k.s=1" ontouchend="k.s=0" onmousedown="k.s=1" onmouseup="k.s=0">Back</button>
+    <button class="btn" ontouchstart="k.d=1" ontouchend="k.d=0" onmousedown="k.d=1" onmouseup="k.d=0">Right</button>
+  </div>
+  <a href="index.html">Back to All Those Awesome Games</a>
 
+  <script src="https://jsdelivr.net"></script>
   <script>
-    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
-    const W = 480, H = 300;
-    let lvl = 1, sz = 11, grid = [], px = 1.5, py = 1.5, dir = 0, timeLeft = 45, over = false, timer, keys = {}, monsters = [];
+    const view = document.getElementById("view"), hud = document.getElementById("hud"), stamEl = document.getElementById("stam");
+    const mctx = document.getElementById("map").getContext("2d");
+    const CELL = 4, WALL_H = 3.4;
 
-    function startLevel(n) {
-      lvl = n; over = false; clearInterval(timer);
-      sz = Math.min(21, 9 + lvl * 2);
-      grid = Array.from({ length: sz }, () => Array(sz).fill(1));
-      carve(1, 1);
-      px = 1.5; py = 1.5;
-      dir = grid[1][2] === 0 ? 0 : Math.PI / 2;
-      grid[sz - 2][sz - 2] = 2;
+    function makeTex(fn) {
+      const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+      fn(c.getContext("2d"));
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
 
-      monsters = [];
-      let count = Math.min(5, lvl);
-      while (monsters.length < count) {
-        let mx = Math.floor(Math.random() * sz), my = Math.floor(Math.random() * sz);
-        if (grid[my][mx] === 0 && Math.hypot(mx - 1, my - 1) > 4) monsters.push({ x: mx + 0.5, y: my + 0.5 });
+    const wallTex = makeTex(x => {
+      x.fillStyle = "#5b5e63"; x.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 900; i++) {
+        const v = 72 + Math.floor(Math.random() * 34);
+        x.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
+        x.fillRect(Math.random() * 128, Math.random() * 128, 3, 3);
       }
+      x.strokeStyle = "#393c40"; x.lineWidth = 2;
+      x.strokeRect(1, 1, 126, 62); x.strokeRect(1, 65, 126, 62);
+      x.fillStyle = "#2b2d30"; x.fillRect(0, 114, 128, 14);
+    });
 
-      timeLeft = 35 + lvl * 12;
-      updateHud();
-      timer = setInterval(() => {
-        if (over) return;
-        if (--timeLeft <= 0) lose("TIME UP! The 3D maze closed in!");
-        else updateHud();
-      }, 1000);
+    const floorTex = makeTex(x => {
+      x.fillStyle = "#383b40"; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = "#2a2c30"; x.lineWidth = 2;
+      x.strokeRect(0, 0, 64, 64); x.strokeRect(64, 0, 64, 64);
+      x.strokeRect(0, 64, 64, 64); x.strokeRect(64, 64, 64, 64);
+    });
+
+    const doorTex = makeTex(x => {
+      x.fillStyle = "#4b4e54"; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = "#d97706";
+      for (let i = -128; i < 256; i += 28) {
+        x.beginPath(); x.moveTo(i, 128); x.lineTo(i + 14, 128); x.lineTo(i + 42, 96); x.lineTo(i + 28, 96); x.fill();
+      }
+      x.strokeStyle = "#18181b"; x.lineWidth = 6; x.strokeRect(14, 10, 100, 82);
+    });
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(view.clientWidth, view.clientHeight);
+    view.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0c0e);
+    scene.fog = new THREE.FogExp2(0x0b0c0e, 0.085);
+
+    const camera = new THREE.PerspectiveCamera(72, view.clientWidth / view.clientHeight, 0.1, 45);
+    const headLight = new THREE.PointLight(0xdbeafe, 1.35, 14, 1.6);
+    camera.add(headLight);
+    scene.add(camera);
+    scene.add(new THREE.AmbientLight(0x40444d, 0.7));
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.92, metalness: 0.08 });
+    const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.65, metalness: 0.25 });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.95 });
+    const stalkMat = new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.85 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xe4e4e7 });
+
+    let lvl = 1, sz = 11, grid = [], px = 1.5, py = 1.5, yaw = 0, bob = 0, stam = 100, over = false, k = {}, stalkers = [], tickN = 0;
+
+    function makeStalker() {
+      const grp = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.45, 0.34), stalkMat);
+      torso.position.y = 1.55; grp.add(torso);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.42), stalkMat);
+      head.position.y = 2.52; grp.add(head);
+      for (const sx of [-0.1, 0.1]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.04), eyeMat);
+        eye.position.set(sx, 2.55, 0.21); grp.add(eye);
+      }
+      const legs = [-0.17, 0.17].map(sx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.9, 0.22), stalkMat);
+        leg.position.set(sx, 0.45, 0); grp.add(leg); return leg;
+      });
+      const arms = [-0.42, 0.42].map(sx => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.18), stalkMat);
+        arm.position.set(sx, 1.35, 0); grp.add(arm); return arm;
+      });
+      return { grp, legs, arms, x: 0, y: 0, tx: 0, ty: 0 };
     }
 
     function carve(x, y) {
       grid[y][x] = 0;
-      let dirs = [[0,-2],[0,2],[-2,0],[2,0]].sort(() => Math.random() - 0.5);
-      for (let [dx, dy] of dirs) {
-        let nx = x + dx, ny = y + dy;
+      for (const [dx, dy] of [[0,-2],[0,2],[-2,0],[2,0]].sort(() => Math.random() - 0.5)) {
+        const nx = x + dx, ny = y + dy;
         if (nx > 0 && nx < sz - 1 && ny > 0 && ny < sz - 1 && grid[ny][nx] === 1) {
-          grid[y + dy / 2][x + dx / 2] = 0;
-          carve(nx, ny);
+          grid[y + dy / 2][x + dx / 2] = 0; carve(nx, ny);
         }
       }
     }
 
-    function lose(msg) { over = true; clearInterval(timer); document.getElementById("hud").innerText = msg; }
-    function updateHud() { document.getElementById("hud").innerText = "Level " + lvl + " | Monsters: " + monsters.length + " | Time: " + timeLeft + "s"; }
+    function buildLevel(n) {
+      lvl = n; over = false; stam = 100; sz = Math.min(19, 9 + n * 2);
+      while (world.children.length) world.remove(world.children[0]);
+      grid = Array.from({ length: sz }, () => Array(sz).fill(1));
+      carve(1, 1);
+      for (let i = 0; i < n + 2; i++) {
+        const rx = 1 + Math.floor(Math.random() * (sz - 2)), ry = 1 + Math.floor(Math.random() * (sz - 2));
+        if ((rx % 2) ^ (ry % 2)) grid[ry][rx] = 0;
+      }
+      grid[sz - 2][sz - 2] = 2;
 
-    window.onkeydown = e => keys[e.key.toLowerCase()] = true;
-    window.onkeyup = e => keys[e.key.toLowerCase()] = false;
+      const span = sz * CELL;
+      const ft = floorTex.clone(); ft.needsUpdate = true; ft.repeat.set(sz, sz);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(span, span), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9 }));
+      floor.rotation.x = -Math.PI / 2; floor.position.set(span / 2, 0, span / 2); world.add(floor);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(span, span), ceilMat);
+      ceil.rotation.x = Math.PI / 2; ceil.position.set(span / 2, WALL_H, span / 2); world.add(ceil);
+
+      const box = new THREE.BoxGeometry(CELL, WALL_H, CELL);
+      for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
+        if (grid[y][x] === 1) {
+          const w = new THREE.Mesh(box, wallMat);
+          w.position.set((x + 0.5) * CELL, WALL_H / 2, (y + 0.5) * CELL); world.add(w);
+        } else if (grid[y][x] === 2) {
+          const d = new THREE.Mesh(box, doorMat);
+          d.position.set((x + 0.5) * CELL, WALL_H / 2, (y + 0.5) * CELL); world.add(d);
+          const l = new THREE.PointLight(0xf59e0b, 2.2, 12);
+          l.position.set((x + 0.5) * CELL, 2.4, (y + 0.5) * CELL); world.add(l);
+        } else if ((x + y) % 4 === 0) {
+          const bulb = new THREE.PointLight(0xcbd5e1, 0.9, 10);
+          bulb.position.set((x + 0.5) * CELL, WALL_H - 0.25, (y + 0.5) * CELL); world.add(bulb);
+        }
+      }
+
+      px = 1.5; py = 1.5;
+      yaw = grid[1][2] === 0 ? -Math.PI / 2 : Math.PI;
+      stalkers = [];
+      while (stalkers.length < Math.min(3, n)) {
+        const mx = Math.floor(Math.random() * sz), my = Math.floor(Math.random() * sz);
+        if (grid[my][mx] === 0 && Math.hypot(mx - 1, my - 1) > 5) {
+          const st = makeStalker();
+          st.x = mx + 0.5; st.y = my + 0.5;
+          st.grp.position.set(st.x * CELL, 0, st.y * CELL);
+          world.add(st.grp); stalkers.push(st);
+        }
+      }
+      hud.textContent = "Bunker Level " + lvl + " · Reach the hazard blast door";
+    }
+
+    view.onclick = () => { if (view.requestPointerLock) view.requestPointerLock(); };
+    window.onmousemove = e => { if (document.pointerLockElement === view && !over) yaw -= e.movementX * 0.0026; };
+    window.onkeydown = e => { k[e.key.toLowerCase()] = 1; };
+    window.onkeyup = e => { k[e.key.toLowerCase()] = 0; };
+    window.onresize = () => {
+      camera.aspect = view.clientWidth / view.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(view.clientWidth, view.clientHeight);
+    };
 
     function canWalk(x, y) {
-      let r = 0.22;
-      return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].every(([cx, cy]) => grid[Math.floor(cy)] && grid[Math.floor(cy)][Math.floor(cx)] !== 1);
+      const r = 0.22;
+      return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].every(([a, b]) => grid[Math.floor(b)] && grid[Math.floor(b)][Math.floor(a)] !== 1);
     }
 
-    function update() {
-      if (over) return;
-      if (keys.a || keys.arrowleft) dir -= 0.055;
-      if (keys.d || keys.arrowright) dir += 0.055;
-      let sp = 0.065, dx = Math.cos(dir) * sp, dy = Math.sin(dir) * sp;
-      if (keys.w || keys.arrowup) { if (canWalk(px + dx, py)) px += dx; if (canWalk(px, py + dy)) py += dy; }
-      if (keys.s || keys.arrowdown) { if (canWalk(px - dx, py)) px -= dx; if (canWalk(px, py - dy)) py -= dy; }
-
-      if (grid[Math.floor(py)][Math.floor(px)] === 2) {
-        over = true; clearInterval(timer);
-        document.getElementById("hud").innerText = "ESCAPED! Loading Level " + (lvl + 1) + "...";
-        setTimeout(() => startLevel(lvl + 1), 1000);
-        return;
+    function nextTile(sx, sy, tx, ty) {
+      const q = [[tx, ty]], seen = new Set([tx + "," + ty]);
+      while (q.length) {
+        const [cx, cy] = q.shift();
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = cx + dx, ny = cy + dy, key = nx + "," + ny;
+          if (nx === sx && ny === sy) return [cx + 0.5, cy + 0.5];
+          if (!seen.has(key) && grid[ny] && grid[ny][nx] !== 1) { seen.add(key); q.push([nx, ny]); }
+        }
       }
-
-      let mSp = 0.022 + lvl * 0.003;
-      for (let m of monsters) {
-        let ang = Math.atan2(py - m.y, px - m.x);
-        let mx = Math.cos(ang) * mSp, my = Math.sin(ang) * mSp;
-        if (canWalk(m.x + mx, m.y)) m.x += mx;
-        if (canWalk(m.x, m.y + my)) m.y += my;
-        if (Math.hypot(px - m.x, py - m.y) < 0.35) { lose("CAUGHT! A 3D Monster got you!"); return; }
-      }
+      return [sx + 0.5, sy + 0.5];
     }
 
-    function render3D() {
-      // Ceiling & Floor
-      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H / 2);
-      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, H / 2, W, H / 2);
-
-      const fov = Math.PI / 3, rays = 120, sliceW = W / rays;
-      let zBuf = [];
-
-      for (let i = 0; i < rays; i++) {
-        let rayAng = (dir - fov / 2) + (i / rays) * fov;
-        let rx = Math.cos(rayAng), ry = Math.sin(rayAng);
-        let dist = 0, hit = 0, side = 0;
-
-        while (hit === 0 && dist < 20) {
-          dist += 0.04;
-          let tx = Math.floor(px + rx * dist), ty = Math.floor(py + ry * dist);
-          if (!grid[ty] || grid[ty][tx] === undefined) { hit = 1; break; }
-          if (grid[ty][tx] > 0) {
-            hit = grid[ty][tx];
-            let wx = (px + rx * dist) - tx, wy = (py + ry * dist) - ty;
-            side = (Math.min(wx, 1 - wx) < Math.min(wy, 1 - wy)) ? 1 : 0;
-          }
-        }
-
-        let perpDist = dist * Math.cos(rayAng - dir);
-        zBuf[i] = perpDist;
-        let wallH = Math.min(H * 1.5, H / Math.max(0.1, perpDist));
-        let shade = Math.max(0.18, 1 - perpDist / 12) * (side ? 0.78 : 1);
-
-        if (hit === 2) ctx.fillStyle = `rgb(${Math.floor(250*shade)},${Math.floor(204*shade)},21)`;
-        else ctx.fillStyle = `rgb(${Math.floor(16*shade)},${Math.floor(185*shade)},${Math.floor(129*shade)})`;
-
-        ctx.fillRect(i * sliceW, (H - wallH) / 2, sliceW + 1, wallH);
-      }
-
-      // Render 3D Monsters in Corridors
-      monsters.sort((a, b) => Math.hypot(b.x - px, b.y - py) - Math.hypot(a.x - px, a.y - py));
-      for (let m of monsters) {
-        let dx = m.x - px, dy = m.y - py, dist = Math.hypot(dx, dy);
-        let ang = Math.atan2(dy, dx) - dir;
-        while (ang < -Math.PI) ang += Math.PI * 2;
-        while (ang > Math.PI) ang -= Math.PI * 2;
-
-        if (Math.abs(ang) < fov * 0.7 && dist > 0.2) {
-          let sx = (0.5 + ang / fov) * W;
-          let sprH = Math.min(H, (H / dist) * 0.8), sprW = sprH * 0.6;
-          let rayIdx = Math.floor(sx / sliceW);
-          if (zBuf[rayIdx] === undefined || dist < zBuf[rayIdx]) {
-            ctx.fillStyle = "#ef4444";
-            ctx.fillRect(sx - sprW / 2, (H - sprH) / 2 + sprH * 0.1, sprW, sprH * 0.85);
-            ctx.fillStyle = "#fef08a";
-            ctx.fillRect(sx - sprW * 0.25, (H - sprH) / 2 + sprH * 0.28, sprW * 0.18, sprH * 0.12);
-            ctx.fillRect(sx + sprW * 0.08, (H - sprH) / 2 + sprH * 0.28, sprW * 0.18, sprH * 0.12);
-          }
-        }
-      }
-
-      // Mini-map in top-left corner so you don't get completely lost
-      let ms = 4;
+    function drawMap() {
+      const ms = Math.floor(104 / sz);
+      mctx.clearRect(0, 0, 110, 110);
       for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
-        ctx.fillStyle = grid[y][x] === 1 ? "#334155" : grid[y][x] === 2 ? "#facc15" : "#090d16";
-        ctx.fillRect(8 + x * ms, 8 + y * ms, ms, ms);
+        mctx.fillStyle = grid[y][x] === 1 ? "#3f3f46" : grid[y][x] === 2 ? "#f59e0b" : "#18181b";
+        mctx.fillRect(3 + x * ms, 3 + y * ms, ms, ms);
       }
-      ctx.fillStyle = "#38bdf8"; ctx.fillRect(8 + px * ms - 1.5, 8 + py * ms - 1.5, 3, 3);
+      mctx.fillStyle = "#6366f1";
+      mctx.fillRect(3 + px * ms - 2, 3 + py * ms - 2, 4, 4);
+      for (const st of stalkers) if (Math.hypot(px - st.x, py - st.y) < 4.5) {
+        mctx.fillStyle = "#ef4444";
+        mctx.fillRect(3 + st.x * ms - 2, 3 + st.y * ms - 2, 4, 4);
+      }
     }
 
-    function loop() { update(); render3D(); requestAnimationFrame(loop); }
-    startLevel(1); loop();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!over) {
+        if (k.a || k.arrowleft) yaw += 0.045;
+        if (k.d || k.arrowright) yaw -= 0.045;
+        const moving = k.w || k.arrowup || k.s || k.arrowdown;
+        const sprint = k.shift && moving && stam > 5;
+        stam = sprint ? Math.max(0, stam - 0.65) : Math.min(100, stam + 0.3);
+        stamEl.style.width = stam + "%";
+
+        const sp = sprint ? 0.072 : 0.042;
+        const fx = -Math.sin(yaw) * sp, fz = -Math.cos(yaw) * sp;
+        if (k.w || k.arrowup) { if (canWalk(px + fx, py)) px += fx; if (canWalk(px, py + fz)) py += fz; }
+        if (k.s || k.arrowdown) { if (canWalk(px - fx, py)) px -= fx; if (canWalk(px, py - fz)) py -= fz; }
+        bob = moving ? bob + (sprint ? 0.22 : 0.14) : 0;
+
+        const gx = Math.floor(px), gy = Math.floor(py);
+        if ([[1,0],[-1,0],[0,1],[0,-1],[0,0]].some(([dx, dy]) => grid[gy + dy] && grid[gy + dy][gx + dx] === 2) && Math.hypot(px - (sz - 1.5), py - (sz - 1.5)) < 1.15) {
+          over = true; hud.textContent = "Escaped Bunker Level " + lvl + " — loading next...";
+          setTimeout(() => buildLevel(lvl + 1), 900);
+        }
+
+        tickN++;
+        let closest = 99;
+        for (const st of stalkers) {
+          const d = Math.hypot(px - st.x, py - st.y);
+          if (d < closest) closest = d;
+          if (!st.tx || tickN % 20 === 0) [st.tx, st.ty] = nextTile(Math.floor(st.x), Math.floor(st.y), gx, gy);
+          const ang = Math.atan2(st.ty - st.y, st.tx - st.x);
+          const mSp = d < 3.5 ? 0.036 : 0.021 + lvl * 0.002;
+          st.x += Math.cos(ang) * mSp; st.y += Math.sin(ang) * mSp;
+          st.grp.position.set(st.x * CELL, 0, st.y * CELL);
+          st.grp.rotation.y = Math.atan2(px - st.x, py - st.y);
+          const sw = Math.sin(tickN * 0.14) * 0.35;
+          st.legs[0].rotation.x = sw; st.legs[1].rotation.x = -sw;
+          st.arms[0].rotation.x = -sw * 0.6; st.arms[1].rotation.x = sw * 0.6;
+          if (d < 0.42) { over = true; hud.textContent = "Caught in Bunker Level " + lvl + " — hit Restart"; }
+        }
+        headLight.intensity = closest < 4 ? 1.15 + Math.sin(tickN * 0.45) * 0.35 : 1.35;
+      }
+
+      camera.position.set(px * CELL, 1.7 + Math.sin(bob) * 0.07, py * CELL);
+      camera.rotation.set(0, yaw, 0, "YXZ");
+      drawMap();
+      renderer.render(scene, camera);
+    }
+
+    buildLevel(1);
+    animate();
   </script>
 </body>
 </html>
